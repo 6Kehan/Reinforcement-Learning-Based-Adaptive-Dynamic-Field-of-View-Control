@@ -1,0 +1,57 @@
+\chapter{Introduction}
+\label{chap:Introduction}
+
+\section{Background and Motivation}
+\label{sec:Background}
+
+Virtual reality (VR) cybersickness refers to a series of discomfort responses experienced by users in virtual environments, including nausea, dizziness, headache, eye strain, sweating, and disorientation~\citep{10.1145/333329.333344,Kennedy01071993}. According to systematic reviews of VR sickness by Saredakis et al. and Stanney et al., the incidence of VR sickness among users experiencing virtual environments through head-mounted displays ranges from 60\% to 95\%, and approximately 5\% to 13\% of users are forced to terminate the experience prematurely because of severe symptoms~\citep{10.3389/fnhum.2020.00096,Stanney25112020}. This undoubtedly affects user comfort and experience in VR, and consequently affects system usability, user acceptance, and the further application of VR technology in entertainment, education, training, and simulation.
+
+Sensory conflict theory is one of the principal theories used to explain VR cybersickness. According to this theory, users may experience motion-sickness symptoms when the motion information provided by vision, the vestibular system, and proprioception is inconsistent with the motion expected by the brain~\citep{reason1975}. During virtual locomotion, the visual system can perceive forward movement, rotation, or acceleration, while the body and vestibular system generally do not sense the corresponding physical motion. This inconsistency between visual and physical motion is an important cause of VR cybersickness.
+
+Dynamic field-of-view (FOV) restriction offers a promising means of reducing the risk of cybersickness. This method reduces the user's visible range with a soft-edged mask and decreases peripheral visual stimulation by obscuring visual-motion information in the peripheral field of view. Research by Fernandes and Feiner showed that this technique can effectively reduce the incidence risk and severity of cybersickness without being noticed by most users~\citep{7460053}.
+
+However, representative FOV-control methods reveal three recurring limitations. First, motion-driven methods commonly use manually specified rules and thresholds~\citep{7460053}. Second, methods based mainly on kinematic inputs do not directly account for differences in visual stimulation between scenes, while supervised approaches remain dependent on their training data~\citep{9419297,ramaserichandra2025dynamiccybersicknessmitigationadaptive}. Finally, methods that adjust the FOV according to subjective user feedback require users to report discomfort actively during the experience, which interrupts interaction and delays adjustment~\citep{zielasko2018}.
+
+Given these limitations, dynamic FOV control must combine the current motion state, scene visual stimuli, and historical risk to make a continuous trade-off between cybersickness-risk mitigation and field-of-view preservation. Because the current control action also affects subsequent risk and FOV recovery, this task has clear temporal dependence and is difficult to describe completely with fixed rules. Reinforcement learning learns policies from an agent's sequential interaction with an environment and is therefore suitable for dynamically determining the intervention timing, restriction degree, and recovery process of FOV restriction~\citep{sutton2018reinforcement}. On this basis, this study proposes a reinforcement-learning dynamic FOV control method and evaluates its control behaviour and device runtime performance.
+
+\section{Research Aim and Research Questions}
+\label{sec:Objectives}
+
+This study aims to design, implement, and evaluate an adaptive dynamic FOV control method based on reinforcement learning, enabling it to combine motion and visual information to adjust FOV restriction continuously while considering risk control, field-of-view preservation, output smoothness, and real-time operating requirements.
+
+To achieve this aim, the study proposes the following four research questions:
+
+\begin{itemize}
+    \item \textbf{RQ1:} Can the reinforcement-learning strategy adaptively adjust the degree of FOV restriction according to changes in motion intensity and scene visual complexity?
+    \item \textbf{RQ2:} Can the reinforcement-learning strategy apply restriction promptly after different stimuli appear and recover promptly after the stimuli are removed?
+    \item \textbf{RQ3:} During continuous operation, can the reinforcement-learning strategy maintain temporally adaptive, stable, and sufficiently smooth FOV-control behaviour?
+    \item \textbf{RQ4:} Is the performance overhead produced by the RL strategy on a real VR headset within an acceptable range?
+\end{itemize}
+
+\section{Contributions}
+\label{sec:Contributions}
+
+The main contributions of this study are as follows:
+
+\begin{enumerate}
+    \item This study proposes an adaptive dynamic FOV control method based on reinforcement learning. It jointly models restriction timing, restriction strength, and FOV recovery as a continuous sequential decision problem, reducing dependence on fixed thresholds and manually defined control rules.
+
+    \item This study designs a multimodal control strategy that integrates motion state, scene optical flow, cumulative risk, and historical control information. The strategy enables the agent to distinguish between different motion intensities and levels of visual complexity, while balancing risk control, field-of-view preservation, and output smoothness.
+
+    \item This study constructs a dynamic FOV training and evaluation platform. It supports reproducible comparison of the reinforcement-learning strategy and three baseline methods under the same input conditions, as well as real-time deployment and testing of the strategy on the PICO~4.
+\end{enumerate}
+
+\section{Thesis Structure}
+\label{sec:Structure}
+
+The remainder of this thesis is organised as follows:
+
+\textbf{Chapter 2 -- Related Works:} This chapter introduces the theoretical foundations of VR cybersickness, existing mitigation techniques, and related applications of reinforcement learning to visual-comfort optimisation.
+
+\textbf{Chapter 3 -- Methodology:} This chapter introduces the four research questions and describes the comparison methods, experimental variables, experimental procedures, and evaluation metrics.
+
+\textbf{Chapter 4 -- Design and Implementation:} This chapter introduces the overall architecture of the reinforcement-learning dynamic FOV control system, the Markov Decision Process design, PPO model training, and the specific implementation.
+
+\textbf{Chapter 5 -- Evaluation:} This chapter compares the reinforcement-learning strategy with the baseline methods through three experiments in terms of state adaptability, adjustment timing, output stability, and real-time performance.
+
+\textbf{Chapter 6 -- Conclusions and Future Work:} This chapter summarises the research findings and main conclusions, analyses the limitations of the study, and proposes directions for future improvement.

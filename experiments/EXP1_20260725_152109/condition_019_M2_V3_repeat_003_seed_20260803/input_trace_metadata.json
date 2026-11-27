@@ -1,0 +1,13 @@
+﻿{
+  "formatVersion": 2,
+  "motionSource": "procedural_analytic_v1",
+  "traceId": "M2_V3_seed_20260803_7341eca46951fdff",
+  "sha256": "7341eca46951fdffa81123450be3069f957bcd5b442879a9b904813564a0c338",
+  "motionTraceId": "M2_seed_20260803_motion_ea68c808ee423652",
+  "motionSha256": "ea68c808ee4236524f6168099d8fd8ae4f9762cd709f2d134b21fafb990059ba",
+  "conditionId": "M2_V3",
+  "seed": 20260803,
+  "calibrationProfileId": "35ede15fd2ce0e38",
+  "sampleCount": 301,
+  "durationSeconds": 15
+}

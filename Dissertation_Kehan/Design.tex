@@ -1,0 +1,309 @@
+\chapter{Methodology}
+\label{chap:ExperimentalMethodology}
+
+This chapter establishes the research methodology and evaluation framework used to evaluate the reinforcement-learning (RL) dynamic field-of-view (FOV) control strategy.
+
+The chapter is structured as follows. Section~\ref{sec:research_approach} introduces the research methodology, overall research logic, and research boundaries adopted in this study. Section~\ref{sec:research_questions} proposes four research questions concerning state adaptability, adjustment timing, temporal adaptation and output smoothness, and real-time performance. Section~\ref{sec:overall_experimental_framework} describes the overall evaluation framework. Section~\ref{sec:comparison_methods} introduces the three baseline methods selected in this study. Sections~\ref{sec:exp1}, \ref{sec:exp2}, and \ref{sec:exp3} respectively introduce the basic procedure and evaluation metrics of the three formal experiments. Section~\ref{sec:evaluation_driven_requirements} proposes requirements for model design, training, and deployment according to the research questions and experimental evaluation needs. Finally, Section~\ref{sec:chap3_summary} summarises this chapter.
+
+\section{Research Methodology}
+\label{sec:research_approach}
+
+\subsection{Methodological Positioning}
+\label{sec:methodological_positioning}
+
+This study adopts quantitative controlled-variable and comparative experimental methods to evaluate the RL dynamic FOV strategy through controlled experiments, baseline comparisons, and performance tests on a real device. The research object comprises two aspects: first, the FOV control behaviour exhibited by the strategy under given inputs; and second, whether the complete RL strategy can run continuously on the target VR device.
+
+At the control-behaviour level, this study divides the capabilities of the strategy into state adaptability, adjustment timing, temporal adaptation, and output smoothness. State adaptability is used to determine whether the strategy genuinely uses both motion and visual inputs. Adjustment timing is used to determine whether the strategy can intervene and recover promptly after a change in stimulus. Temporal adaptation is used to observe the influence of the cumulative state on the output during continuous operation. Output smoothness is used to examine whether frequent fluctuations or sudden jumps occur between adjacent control time steps.
+
+At the performance level, this study focuses on the runtime overhead added by the RL method relative to the rule-based baselines. VR applications are highly sensitive to sustained frame rate, latency variation, and tail frame time, and stuttering and late frames may themselves impair the user experience~\citep{stauffert2018latencyjitter,stauffert2020latencyreview}. It is therefore necessary to demonstrate that the method has practical deployment capability.
+
+\subsection{Research Logic}
+\label{sec:research_logic}
+
+This study follows the research path of ``literature review and problem identification--research questions--evaluation metrics--experimental design--design requirements--system implementation--formal evaluation''. Chapter~\ref{chap:- RelatedWorks} first identifies the limitations of traditional dynamic FOV methods in terms of input range, control logic, and adaptive capability. This chapter converts these limitations into four research questions and specifies the evaluation evidence required to answer them. The capabilities required of the model are then determined according to the evaluation objectives. Chapter~\ref{chap:DesignAndImplementation} completes the design and training of the RL model under the guidance of these requirements. Chapter~\ref{chap:Evaluation} then conducts the formal experiments and analyses the results in accordance with the established evaluation methodology.
+
+\subsection{Research Scope and Boundaries}
+\label{sec:research_scope}
+
+The current study evaluates whether the RL dynamic FOV strategy forms the expected input--output control relationship and whether this control pipeline can run in real time on the target headset. The study can therefore answer whether the strategy responds to motion and visual states, whether it intervenes and recovers after changes in stimulus, whether it develops continuous temporal adaptation, whether its output is smooth, and whether its runtime overhead is acceptable.
+
+This study does not directly evaluate the effect of the dynamic FOV strategy on cybersickness in real users. No participants were recruited for the experiments, and subjective scales such as the Simulator Sickness Questionnaire or the Fast Motion Sickness Scale were not used. Therefore, even if the strategy exhibits the expected control behaviour, this cannot directly demonstrate that it can reduce the severity of cybersickness in real users or improve subjective comfort.
+
+\section{Research Questions}
+\label{sec:research_questions}
+
+Based on the research limitations identified in Chapter~\ref{chap:- RelatedWorks} and the objective of adaptive dynamic FOV proposed in this study, the research questions are formulated from four perspectives: control input, dynamic process, continuous operation, and device deployment.
+
+\subsection{RQ1: Can the RL Strategy Adaptively Adjust FOV Restriction According to Both Motion State and Scene Visual Complexity?}
+\label{sec:rq1}
+
+Existing dynamic FOV methods are usually controlled mainly according to linear or angular velocity. These methods can reduce the field of view during rapid motion or rotation, but they cannot determine differences in visual stimulation caused by the number of objects, object distance, and the distribution of visual motion. Under the same motion state, an open scene and a scene densely populated with nearby objects may produce different visual stimuli. Using motion variables alone is therefore insufficient to cover the information required for dynamic FOV decision-making.
+
+This study adds visual features to the RL state representation. RQ1 must therefore verify separately whether motion and visual inputs affect the strategy output. The required evidence includes whether an increase in motion intensity strengthens the mean FOV restriction while visual complexity remains unchanged, whether an increase in visual complexity also strengthens the restriction while the motion input remains unchanged, and whether both trends can be reproduced across different random scene layouts.
+
+\subsection{RQ2: Can the RL Strategy Apply Restriction Promptly After Different Stimuli Appear and Recover Promptly After the Stimuli Are Removed?}
+\label{sec:rq2}
+
+Dynamic FOV control must not only produce a degree of restriction that corresponds to the state, but must also change its output at an appropriate time. If the strategy responds too slowly after the stimulus increases, the restriction may not take effect in time. If it maintains a high level of restriction for a long period after the stimulus is removed, it will cause unnecessary loss of field of view.
+
+RQ2 therefore considers the intervention, maintenance, and recovery processes together. Answering this question requires examining whether different stimulus events produce an effective response, the time at which the response first occurs, the magnitude of change during the high-stimulus phase relative to the pre-event state, and the recovery time after the stimulus decreases. Response rate, response latency, response amplitude, and recovery time are the main evidence for RQ2.
+
+\subsection{RQ3: Can the RL Strategy Adapt Stably over Time During Continuous Operation, and Does Its FOV Output Remain Smooth?}
+\label{sec:rq3}
+
+Real VR use is usually a continuous process, and cybersickness can develop with exposure duration rather than being determined by a single instantaneous stimulus~\citep{doi:10.1139/y90-044,risi2019exposure}. Therefore, when the same event occurs later in time, the overall restriction level of the strategy may not be exactly the same as when it occurs earlier. RQ3 first considers whether differences in FOV control behaviour over time are continuous and interpretable, and whether the strategy can still identify an individual event after operating for a long period.
+
+Temporal adaptation does not mean that all output changes are reasonable. If a dynamic mask frequently contracts and expands at adjacent control time steps, it will produce visible FOV jitter. RQ3 must therefore also evaluate output smoothness independently.
+
+The evidence required for RQ3 therefore includes the mean FOV restriction per unit time, which is used to observe temporal trends, and the total variation rate per unit time, stable-baseline standard deviation, and mean maximum single-step change, which are used to measure fluctuations in FOV control.
+
+\subsection{RQ4: Is the Performance Overhead Produced by the RL Strategy on a Real VR Headset Within an Acceptable Range?}
+\label{sec:rq4}
+
+In addition to conventional FOV control, the RL method must perform state construction, visual-feature processing, and model inference. These additional computations may increase the load on the main thread and GPU. Because high latency and latency jitter can impair VR usability and contribute to cybersickness, the application value of the control method would be severely limited if the method itself caused stuttering. It is therefore necessary to verify in a real headset environment whether these additional computations cause unacceptable performance consumption.
+
+On this basis, the main evidence for RQ4 includes mean FPS, 1\% low FPS, and P99 frame time, which describe overall and tail-frame performance; Unity main-thread time and PICO App GPU time, which indicate CPU and GPU load; FrmLate, which reflects late frames recorded by the XR runtime; and the difference in frame time between the first and second halves of a run and the memory trend, which are used to determine whether performance deteriorates during continuous operation. The overhead can be considered acceptable only if RL and the three baselines remain within similar ranges and there is no clear degradation during the second half of the run.
+
+\section{Overall Experimental Framework}
+\label{sec:overall_experimental_framework}
+\label{sec:experimental_variables}
+
+The four research questions are answered through three formal experiments. EXP1 first examines whether the strategy changes the restriction according to motion state and visual complexity. EXP2 further observes when the restriction is introduced and removed, as well as the temporal trend and output fluctuation during continuous operation. EXP3 finally verifies the real-time performance and long-term operating state of the RL strategy on the target headset. The correspondence between the research questions, evaluation dimensions, and experiments is shown in Table~\ref{tab:rq_experiment_mapping}.
+
+\begin{table}[!htbp]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+\caption{Correspondence between the research questions, evaluation dimensions, and formal experiments.}
+\label{tab:rq_experiment_mapping}
+\begin{tabularx}{\textwidth}{
+    |>{\centering\arraybackslash}p{0.15\textwidth}
+    |>{\raggedright\arraybackslash}p{0.18\textwidth}
+    |>{\centering\arraybackslash}p{0.15\textwidth}
+    |>{\raggedright\arraybackslash}X|
+}
+\hline
+\textbf{Research Question} & \textbf{Evaluation Dimension} & \textbf{Experiment} & \textbf{Main Evidence} \\
+\hline
+RQ1 & State adaptability & EXP1 & Motion response, visual response, monotonic relationships, and cross-seed consistency \\
+\hline
+RQ2 & Adjustment timing & EXP2 & Response rate, response latency, response amplitude, and recovery time \\
+\hline
+RQ3 & Temporal adaptation and output smoothness & EXP2 & Trend in mean FOV restriction, output variation rate, and maximum single-step change \\
+\hline
+RQ4 & Real-time performance & EXP3 & Frame rate, frame time, CPU/GPU load, late frames, and memory trend \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section{Comparison Methods}
+\label{sec:comparison_methods}
+
+To evaluate the effectiveness of the reinforcement-learning strategy, this study selects three baseline methods with different control bases for comparison: the No FOV Restriction method, the Estimated Sickness FOV method based on a cumulative cybersickness estimate, and the Fernandes--Feiner FOV method based on motion velocity. The three baselines respectively represent no-intervention control, cumulative-state rule-based control, and immediate motion-driven rule-based control.
+
+All four methods use a unified input and output interface. Let $a_t$ denote the target FOV reduction at time $t$, and let $a_{\max}$ denote the maximum permitted FOV reduction. The normalised FOV restriction $r_t$ is defined as:
+
+\begin{equation}
+    r_t = \frac{a_t}{a_{\max}}, \qquad r_t \in [0,1].
+    \label{eq:normalised_fov_restriction}
+\end{equation}
+
+A larger $r_t$ indicates a smaller central visible region and a stronger FOV restriction. Normalisation allows the outputs of different methods to be compared on a common scale.
+
+\subsubsection{No FOV Restriction Method}
+
+The No FOV Restriction method maintains the complete field of view throughout the experiment and applies no FOV reduction. Its control rule is:
+
+\begin{equation}
+    a_t = 0, \qquad \forall t.
+    \label{eq:no_fov_control}
+\end{equation}
+
+This method represents no-intervention control and provides a reference for system output and runtime performance when no FOV adjustment is performed. Because its output is always zero, it does not participate in valid comparisons of response or recovery speed, but it can be used to determine whether the other methods introduce additional performance overhead.
+
+\subsubsection{Fernandes--Feiner Dynamic FOV Method}
+
+This baseline refers to the dynamic field-of-view reduction method proposed by Fernandes and Feiner~\citep{7460053}. Its basic idea is that the likelihood of conflict between the visual and vestibular systems increases as the linear or angular velocity of virtual motion increases. The system should therefore reduce the field of view when motion intensity increases and restore the field of view after motion intensity decreases.
+
+This method calculates the target FOV reduction directly from the current linear and angular velocities. Its control rule is:
+
+\begin{equation}
+    a_t = a_{\max} \cdot
+    \operatorname{clip}\left(
+        \max\left(
+            \frac{v_t}{v_{\mathrm{ref}}},
+            \frac{|\omega_t|}{\omega_{\mathrm{ref}}}
+        \right),
+        0,
+        1
+    \right).
+    \label{eq:fernandes_fov_control}
+\end{equation}
+
+Here, $v_t$ and $\omega_t$ denote the linear and angular velocities at time $t$, respectively, while $v_{\mathrm{ref}}$ and $\omega_{\mathrm{ref}}$ denote the reference values at which the maximum restriction is reached. This method represents immediate motion-rule control. It can respond to linear velocity and rotation, but it does not read scene visual complexity or change the overall restriction according to a cumulative state.
+
+This study sets the reference velocities and maximum mask according to the unified experimental environment. The method therefore follows the main control idea of Fernandes and Feiner, but it is not a complete replication of the parameters used in the original experiment.
+
+\subsubsection{Estimated Sickness FOV Method Based on a Cumulative Estimate}
+
+This baseline adjusts FOV reduction according to the system's current cumulative cybersickness estimate. Its design is based on the method of Zielasko et al., which adjusts the FOV according to subjective discomfort~\citep{zielasko2018}. The original method uses the participant's reported subjective health score as the control input, whereas this study directly uses the risk proxy defined during training as the input to represent the user's subjective discomfort. Its control rule is:
+
+\begin{equation}
+    a_t = a_{\max} \cdot
+    \operatorname{clip}\left(
+        \frac{s_t-s_{\min}}{s_{\max}-s_{\min}},
+        0,
+        1
+    \right).
+    \label{eq:estimated_fov_control}
+\end{equation}
+
+Here, $s_t$ denotes the normalised cumulative risk proxy at time $t$, while $s_{\min}$ and $s_{\max}$ denote the thresholds at which restriction begins and reaches its maximum, respectively. This risk proxy considers both motion state and visual features, so the Estimated method can respond indirectly to both types of input.
+
+This study changes the input source of the original method. This baseline is therefore an adaptation of its core idea rather than a complete replication of the experimental parameters in the original paper.
+
+\section{EXP1: Motion and Visual State Adaptability Experiment}
+\label{sec:exp1}
+
+\subsection{Experimental Design}
+
+EXP1 adopts a two-factor design of motion intensity $\times$ visual complexity. Motion and visual factors are each assigned levels from low to high and are combined pairwise to form the experimental conditions. Multiple fixed random seeds are used to generate different object layouts. For each condition, a shared input trajectory without FOV intervention is first collected. The trajectory is then replayed separately by RL, Estimated, Fernandes, and No FOV, so that all four methods receive exactly the same motion state, visual features, and pre-intervention risk sequence.
+
+\subsection{Evaluation Metrics}
+
+\begin{itemize}
+    \item \textbf{Mean FOV restriction.} This represents the mean strength of the FOV restriction applied by a method under a given experimental condition. It is calculated by averaging all FOV-restriction values for each combination of motion intensity, visual complexity, and random seed. A larger value indicates that the method applies a stronger restriction overall.
+
+    \item \textbf{Motion response.} This represents the sensitivity of a method to changes in motion intensity. The mean FOV restrictions under conditions M3 and M1 are first calculated and then averaged across all visual levels and random seeds. Their difference is:
+    \begin{equation}
+        \Delta_M = \bar{r}_{M3} - \bar{r}_{M1}.
+        \label{eq:motion_response}
+    \end{equation}
+    A positive $\Delta_M$ indicates that the FOV restriction increases as motion intensity increases. A larger value indicates that the method is more sensitive to changes in motion.
+
+    \item \textbf{Visual response.} This represents the sensitivity of a method to changes in visual complexity. The mean FOV restrictions under conditions V3 and V1 are first calculated and then averaged across all motion levels and random seeds. Their difference is:
+    \begin{equation}
+        \Delta_V = \bar{r}_{V3} - \bar{r}_{V1}.
+        \label{eq:visual_response}
+    \end{equation}
+    A positive $\Delta_V$ indicates that the FOV restriction increases as visual complexity increases. A larger value indicates that the method is more sensitive to visual changes.
+\end{itemize}
+
+\section{EXP2: Adjustment Timing, Temporal Adaptation, and Output Smoothness Experiment}
+\label{sec:exp2}
+
+\subsection{Experimental Design}
+
+EXP2 uses a loop composed of linear-velocity, rotation, pure visual-complexity, and combined motion--visual stimulus events. Each event contains clearly defined stimulus-rise, high-stimulus, stimulus-decrease, and recovery phases, giving the intervention and removal processes consistent temporal boundaries. Each method runs continuously for multiple cycles. The internal state is not reset between cycles of the same method, whereas it is reinitialised before a different method begins. Different fixed seeds generate shared input trajectories, which are then replayed separately by the four methods.
+
+\subsection{Evaluation Metrics}
+
+\begin{itemize}
+    \item \textbf{Mean FOV restriction for a single cycle.} This represents the mean restriction level over one complete cycle and is calculated as:
+    \begin{equation}
+        \bar{r}_c = \frac{1}{N_c}\sum_{t=1}^{N_c}r_t.
+        \label{eq:cycle_mean_restriction}
+    \end{equation}
+    Here, $N_c$ is the number of samples in cycle $c$. Comparing the means of consecutive cycles makes it possible to observe whether the overall restriction changes with running time and cumulative risk.
+
+    \item \textbf{Response rate.} This represents the proportion of events to which a method can respond effectively. It is calculated as:
+    \begin{equation}
+        \text{Response Rate} =
+        \frac{\text{Number of Effectively Responded Events}}
+             {\text{Total Number of Events}}
+        \times 100\%.
+        \label{eq:response_rate}
+    \end{equation}
+    A higher response rate indicates that the method can respond to more events.
+
+    \item \textbf{Response latency.} This metric represents the time required for a method to begin increasing the FOV restriction effectively after a stimulus appears. Measurement starts when the stimulus begins to rise and ends when the FOV restriction first exceeds the pre-event baseline by at least 0.05 and remains above it continuously for at least 0.3~s. Response latency is the time difference between the start of this effective response interval and the start of the event. A smaller value indicates faster intervention.
+
+    \item \textbf{Response amplitude.} This represents the increase in FOV restriction after a stimulus appears and is calculated as:
+    \begin{equation}
+        \text{Amplitude} = \bar{r}_{\mathrm{high}} - b.
+        \label{eq:response_amplitude}
+    \end{equation}
+    Here, $\bar{r}_{\mathrm{high}}$ is the mean FOV restriction during the high-stimulus phase. A larger value indicates that the method strengthens the restriction more during the event.
+
+    \item \textbf{Total variation rate per unit time (TV/s).} This represents the average amount of change in FOV restriction per second and is calculated as:
+    \begin{equation}
+        TV/s = \frac{\sum_{t=2}^{N}|r_t-r_{t-1}|}{T}.
+        \label{eq:total_variation_rate}
+    \end{equation}
+    Here, $N$ is the number of samples and $T$ is the duration of the run. A larger value indicates that the FOV restriction changes more frequently or by a larger magnitude, while a smaller value indicates a smoother output.
+
+    \item \textbf{Stable-baseline standard deviation.} This represents the degree of fluctuation in the FOV restriction when the input is stable. Data from the stable phase before the start of each event are extracted, and their standard deviation is calculated. A smaller value indicates a more stable output during the stable phase.
+
+    \item \textbf{Mean maximum single-step change.} This represents the largest FOV jump that may occur during one run. For each random-seed trajectory, the largest difference between adjacent samples is first identified, and these maximum values are then averaged. A larger value indicates that the method is more likely to change the FOV restriction suddenly.
+\end{itemize}
+
+\section{EXP3: Real-Time Performance and Long-Term Runtime Stability Experiment}
+\label{sec:exp3}
+
+\subsection{Experimental Design}
+
+EXP3 deploys the RL strategy and the three baselines on the PICO~4. Each of the four methods runs for ten minutes under the same Unity scene, graphics settings, and fixed motion trajectory. Each method is warmed up before formal recording. A low-load cooling period is provided between methods, and the motion trajectory, controller, and recording module are returned to their initial states before the next method begins. Their immediate performance and second-half trends are then observed and recorded.
+
+\subsection{Evaluation Metrics}
+
+\begin{itemize}
+    \item \textbf{Mean FPS.} This represents the overall frame rate of the system during the ten-minute run. It is calculated by averaging the per-frame FPS values during the formal recording period. A value closer to the target frame rate indicates that the system is better able to maintain the expected real-time operating state.
+
+    \item \textbf{1\% low FPS.} This is used to observe the small proportion of frames with the poorest performance. All frames are sorted by FPS from low to high, and the lowest 1\% are selected and averaged. A higher value indicates that the system can maintain a higher frame rate even when performance is poor.
+
+    \item \textbf{P99 frame time.} This is used to observe the small proportion of frames that require a relatively long processing time. All frame times are sorted from shortest to longest, and the value at the 99th percentile is selected. A lower value indicates a shorter processing time for slower frames.
+
+    \item \textbf{Unity main-thread time.} This represents the average time required by the Unity main thread per frame. It is calculated by averaging the per-frame main-thread time during the formal recording period. A higher value indicates greater CPU overhead from script execution, state updates, and model invocation.
+
+    \item \textbf{PICO App GPU time.} This represents the average time required by the PICO GPU to process the application image for each frame. It is calculated by averaging the per-frame App GPU time recorded by the PICO runtime. A higher value indicates greater GPU overhead from scene rendering and the FOV mask.
+
+    \item \textbf{FrmLate.} This represents the total number of late frames during the ten-minute run. A late frame is an application frame that is not completed and submitted within the expected time. A smaller number indicates more stable operation, while a larger number indicates more frequent delays in frame submission.
+
+    \item \textbf{Difference in frame time between the first and second halves.} This is used to determine whether performance declines during the second half of the run. It is calculated by subtracting the mean frame time of the first five minutes from that of the final five minutes:
+    \begin{equation}
+        \Delta FT =
+        \overline{FT}_{\mathrm{final\ 5\ min}} -
+        \overline{FT}_{\mathrm{first\ 5\ min}}.
+        \label{eq:frame_time_half_difference}
+    \end{equation}
+    A positive result indicates that frame time increases during the second half. A result close to zero or a negative result indicates no clear frame-time deterioration.
+
+    \item \textbf{Memory trend.} This is used to determine whether memory increases continuously with running time. The memory data over the ten-minute run are fitted as:
+    \begin{equation}
+        M(t) = kt + c.
+        \label{eq:memory_trend}
+    \end{equation}
+    Here, $k$ is the rate of memory change in MB/min. A value of $k$ close to zero indicates stable memory, a clearly positive $k$ indicates continuous memory growth, and a negative $k$ indicates an overall decrease in memory.
+\end{itemize}
+
+\section{Evaluation-Driven Design Requirements}
+\label{sec:evaluation_driven_requirements}
+\label{sec:experimental_design}
+
+\subsection{State-Representation Requirements}
+
+RQ1 requires the effects of motion intensity and visual complexity to be distinguished. The model state must therefore include not only linear and angular velocity, but also features capable of representing visual motion in the scene. To respond to rotation, acceleration, and sustained visual stimuli, the state must also describe changes in motion, the reliability of visual features, and short-term trends.
+
+RQ2 and RQ3 concern event recovery and continuous operation, so the instantaneous input at a single time step is insufficient to support decision-making. The model must also receive temporal information such as cumulative risk, risk increment, historical motion statistics, current FOV state, and the previous action, enabling the strategy to distinguish states with the same current stimulus but different histories of exposure. During implementation, a continuous state space that covers motion, vision, risk, and historical control information should be constructed accordingly.
+
+\subsection{Decision and Control Requirements}
+
+RQ2 requires the strategy to handle the introduction, maintenance, and recovery of restriction. The action space must therefore support continuous adjustment between a complete field of view and a relatively strong restriction, rather than providing only several discrete FOV-restriction levels. Continuous output enables the strategy to select different degrees of restriction according to stimulus intensity and provides the control resolution required for smooth recovery.
+
+RQ3 indicates that output smoothness is an independent evaluation objective. Strategy training must therefore consider changes between adjacent actions, while the execution layer must avoid applying the target action directly as an instantaneous change in the field of view. During implementation, the reward function must therefore consider risk, field-of-view preservation, and action changes simultaneously, while smooth control between the target and actual values must be used to reduce sudden jumps.
+
+\subsection{Training-Environment Requirements}
+
+To give the strategy the multimodal adaptive capability examined in EXP1, the training environment must cover linear motion, rotation, pitch changes, and visual structures of different intensities, thereby preventing training samples from being concentrated on a single type of motion or a single scene region. The motion-generation module must produce stimuli from low to high intensity as well as transitions between states, and the visual-acquisition module must provide features capable of distinguishing open regions from regions densely populated with nearby objects.
+
+To support the temporal behaviour evaluated in EXP2, the training state must update instantaneous and cumulative risk throughout the run, and the training reward must also consider the influence of an action on subsequent states. The training process should include sufficiently long continuous decision sequences so that the strategy can learn the trade-off between limiting the current loss of field of view and reducing subsequent risk, rather than responding only to a single time step.
+
+\subsection{Device-Deployment Requirements}
+
+RQ4 requires the RL strategy to be deployable on a real VR headset and to operate continuously at the target refresh rate. The trained strategy must therefore be exported as a model that Unity can execute independently, allowing it to continue producing FOV-control actions from real-time states after leaving the training environment. At the same time, the policy network must be sufficiently lightweight to reduce the additional overhead of model inference on the CPU, memory, and frame time.
+
+\section{Chapter Summary}
+\label{sec:chap3_summary}
+
+This chapter established the research methodology and evaluation framework for the RL dynamic FOV control strategy. It first clarified the research logic, evaluation object, and research boundaries, and proposed four research questions concerning state adaptability, adjustment timing, temporal adaptation and output smoothness, and real-time performance. It then identified three baseline methods, established the correspondence between the research questions and the three formal experiments, and described the basic procedure and evaluation metrics of EXP1, EXP2, and EXP3. Finally, the chapter proposed design requirements for state representation, decision-making and control, the training environment, and device deployment according to the evaluation objectives. Based on these requirements, the next chapter introduces the specific design and implementation of the RL dynamic FOV control strategy and its training and deployment system.

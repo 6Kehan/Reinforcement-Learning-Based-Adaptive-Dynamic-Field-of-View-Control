@@ -1,0 +1,14 @@
+﻿{
+  "conditionId": "EXP2_CLOSED_LOOP",
+  "repeatIndex": 3,
+  "seed": 20260809,
+  "cycleCount": 5,
+  "cycleDuration": 70,
+  "baselineDuration": 6,
+  "riseDuration": 1,
+  "highDuration": 8,
+  "fallDuration": 1,
+  "recoveryDuration": 6,
+  "effectiveResponseThreshold": 0.05,
+  "crossingSustainDuration": 0.3
+}

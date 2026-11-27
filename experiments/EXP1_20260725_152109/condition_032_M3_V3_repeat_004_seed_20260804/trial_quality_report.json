@@ -1,0 +1,23 @@
+﻿{
+  "trialIndex": 31,
+  "trialSeed": 20260804,
+  "conditionId": "M3_V3",
+  "durationConsistencyPassed": true,
+  "maximumRelativeDurationSpread": 0.02,
+  "observedRelativeDurationSpread": 0.000976,
+  "methodDurationsSeconds": {"NoFOVRestriction": 15.0061, "RLPolicy": 15.00269, "EstimatedSicknessFOV": 15.01587, "FernandesFeinerFOV": 15.00122},
+  "rawRiskConsistencyPassed": true,
+  "rawRiskAbsoluteTolerance": 0.005,
+  "rawRiskRelativeTolerance": 0.01,
+  "allowedRawRiskSpread": 0.005,
+  "observedRawRiskSpread": 0.000072,
+  "meanRawRisk": 0.278284,
+  "methodMeanRawRisks": {"NoFOVRestriction": 0.278263, "RLPolicy": 0.278273, "EstimatedSicknessFOV": 0.278267, "FernandesFeinerFOV": 0.278335},
+  "inputTraceConsistencyPassed": true,
+  "inputTraceId": "M3_V3_seed_20260804_7d1352a13acf6ea8",
+  "inputTraceSha256": "7d1352a13acf6ea8aef119cb6dd584ad46a60235a4d2e286e4e9375297f97db3",
+  "inputMotionTraceId": "M3_seed_20260804_motion_0d0602b3d55c7d72",
+  "inputMotionSha256": "0d0602b3d55c7d72dd7ef71071576226e7dc2d3d17b79cd2c19b864aa29d8616",
+  "motionTraceAcrossVisualLevelsPassed": true,
+  "allPassed": true
+}

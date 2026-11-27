@@ -1,0 +1,174 @@
+\chapter{Related Works}
+\label{chap:- RelatedWorks}
+
+This chapter reviews three core areas related to this research. Section~\ref{sec:vr_mitigation} describes theories concerning the mechanisms that cause cybersickness, reviews current mainstream techniques for mitigating VR cybersickness, and discusses current dynamic field-of-view restriction techniques and their limitations. Section~\ref{sec:rl_vr_comfort} introduces the application of reinforcement learning to visual comfort optimisation in VR and summarises current RL research related to adaptive visual optimisation. Section~\ref{sec:cyber_quantification} introduces methods and computational models for quantifying cybersickness, including objective metrics based on scene motion and subjective assessment tools. Section~\ref{sec:chap2_summary} summarises existing work and explains the positioning and contributions of this research.
+
+\section{VR Cybersickness Mitigation Techniques}
+\label{sec:vr_mitigation}
+
+\subsection{Theoretical Foundations of Cybersickness}
+
+VR cybersickness refers to a series of discomfort symptoms experienced by VR users when interacting with virtual content, including nausea, dizziness, and eye fatigue. From a physiological perspective, the mechanism of VR cybersickness is similar to that of traditional motion sickness. Understanding how cybersickness occurs can guide the development of effective solutions.
+
+Sensory conflict theory~\citep{reason1975} is the mainstream theory used to explain cybersickness. Sensory conflict occurs when the motion stimuli perceived by the visual, vestibular, and proprioceptive systems do not match. In virtual reality, users perceive movement of the virtual camera as a strong visual signal while their bodies remain stationary and provide no corresponding vestibular signal. This visual--vestibular conflict ultimately causes cybersickness.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{SensoryConflictTheory.jpeg}
+    \caption[Sensory conflict theory of motion sickness]{A mismatch among vestibular (inner-ear), visual, and proprioceptive signals creates a conflict between actual motion input and the brain's expected spatial orientation, triggering nausea and autonomic symptoms through central emetic pathways. Image source:~\citep{doi:10.1139/y90-044}.}
+    \label{fig:SensoryConflict}
+\end{figure}
+
+Sensory conflict theory explains the basic mechanism underlying cybersickness, but the occurrence and severity of symptoms are jointly affected by multiple factors. \citet{10.1145/333329.333344} further discussed a range of technical and individual factors. Technical factors include position-tracking errors, system latency, and image flicker. In particular, system latency causes visual updates to lag behind users' head movements, thereby inducing discomfort. An individual's health condition, degree of fatigue, body posture, and ability to control virtual motion actively can also affect susceptibility to cybersickness. In addition, applications involving continuous virtual motion, such as driving and flight simulators, generally produce more visual self-motion cues. Thus, cybersickness risk is related not only to sensory conflict but also to the combined effects of system performance, individual characteristics, and virtual-motion content.
+
+Among visual factors, the distribution of optical flow across the visual field is particularly important. \citet{kim2019retinaleccentricity} compared central-vision, peripheral-vision, and full-vision conditions and found that participants reported the most severe visually induced motion sickness when only peripheral visual motion was retained, whereas symptoms were least severe when only the central field was retained. \citet{pohlmann2021motiondirection} further found that, under motion-in-depth conditions associated with virtual forward and backward movement, visually induced self-motion became stronger as the motion patterns were presented farther into the peripheral visual field, and far-peripheral stimulation also caused greater discomfort. These studies show that peripheral optical flow is an important contributor to cybersickness during virtual motion and provide experimental support for reducing peripheral visual-motion stimulation through dynamic FOV restriction.
+
+\subsection{Dynamic Field-of-View Restriction}
+
+Dynamic field-of-view restriction is a widely studied technique that has shown cybersickness-mitigation effects in several experiments~\citep{teixeira2021dynamicfov}. Its central idea is to reduce the user's field of view during high-intensity movement, thereby reducing optic-flow signals in peripheral vision and decreasing visual--vestibular conflict.
+
+There are several main approaches to FOV restriction. \citet{7460053} proposed a dynamic FOV modification technique that adjusts the FOV according to the angular and translational velocities of the virtual camera. When motion is intense, a black mask appears at the edge of the field of view and reduces the visible area; when motion slows, the field of view is restored. Their results show that this method can significantly reduce the incidence of cybersickness without impairing presence. In an experiment with 30 participants, most users could not detect the changes in FOV.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\textwidth]{sensory_conflict.png}
+    \caption[Illustration of dynamic FOV restriction]{Illustration of the dynamic field-of-view (FOV) restriction technique. (a) shows the FOV restrictor texture, while the subsequent images show the visual effects of applying different levels of FOV restriction during VR locomotion.}
+    \label{fig:fov_restriction}
+\end{figure}
+
+However, this method still has limitations in practical applications. Its scaling-rate parameters depend on empirical tuning and cannot adapt to individual differences.
+
+To address this issue, \citet{zielasko2018} changed the basis for field-of-view adjustment from the user's motion state to the user's subjective discomfort. During the experiment, the researchers asked users to report their current physical condition periodically on a scale from 1 to 10, linearly mapped each score to a corresponding FOV restriction, and changed the field of view at a constant rate. The method reduced the FOV only when users reported discomfort and determined the reduction magnitude according to the level of discomfort, thereby providing an initial form of on-demand adjustment based on individual condition. The results showed no significant differences between the dynamic FOV group and the control group in cybersickness, presence, or task performance, although the dynamic FOV group travelled significantly farther and rotated their heads significantly more. Notably, even when some users' FOV was substantially reduced, users did not generally report noticing the reduction or being disturbed by it.
+
+CyberSense~\citep{9419297} uses a neural network to analyse physiological signals such as heart rate, breathing rate, and galvanic skin response, estimate cybersickness severity in real time, and dynamically adjust the intensity of mitigation measures such as FOV restriction and Gaussian blurring through a closed-loop framework. The study implements a complete pipeline from physiological-data collection and symptom detection to the execution of visual interventions, providing a system architecture for adaptive mitigation based on the user's state. However, the mapping from the prediction results to intervention intensity remains predefined, so the mitigation policy itself is not learned or optimised autonomously. Moreover, the study did not validate the actual mitigation effects of these adaptive interventions through a user experiment.
+
+Subsequent research has optimised and explored FOV restriction in other directions. Adhanom et al.~\citep{9089437} proposed a gaze-contingent field-of-view restrictor in which the centre of the FOV mask follows the user's gaze rather than remaining fixed at the centre of the head-mounted display. Their experiment found no statistically significant difference between the gaze-contingent and head-fixed restrictors in VR-sickness measures or noticeability. However, gaze dispersion was significantly wider with the gaze-contingent restrictor, indicating that users viewed a larger visual scan area. Research~\cite{10.1145/3448304} further examined whether FOV restriction negatively affects spatial learning. The results showed that FOV restriction effectively reduces cybersickness for both male and female users and does not impair spatial-learning performance.
+
+\subsection{Other Visual Intervention Methods}
+
+Beyond dynamic field-of-view restriction, many existing studies have explored other approaches to mitigating cybersickness. In early work, \citet{Prothero-1999-asem-70.3} proposed the concept of an Independent Visual Background (IVB), in which a fixed, stationary background is added to a virtual scene and its coordinate system and stationary behaviour remain consistent with the real world. Experiments showed that an IVB can significantly reduce cybersickness and ataxia symptoms. This method is based on the ``rest-frame hypothesis'', which states that cybersickness arises not only from sensory conflict but also from inconsistency between the reference frames indicated by visual and inertial cues.
+
+Research~\cite{8446210} further examined the effects of static and dynamic rest frames. The former is continuously displayed at a fixed opacity, whereas the opacity of the latter changes according to motion intensity. Two experiments involving 44 participants showed that both types of rest frame can improve user comfort and tolerance time.
+
+In more recent research, \citet{whittinghill2015} proposed the Virtual Nose (Nasum Virtualis). In real life, people can always see their own noses when looking down. Inspired by this observation, the researchers added a static nose model to the bottom centre of the VR field of view. The experiment found that the virtual nose allowed participants to remain in the virtual environment for 94.2 seconds longer, while most participants did not consciously notice its presence.
+
+Blurring is also a related visual optimisation method. \citet{budhiraja2017rotationblurringuseartificial} proposed rotation blurring, which applies Gaussian blur to the image during rotational movement in VR first-person shooter games. User experiments showed that rotation blurring can effectively reduce the frequency and intensity of cybersickness, especially for highly susceptible users.
+
+The work most closely related to this research is the adaptive cybersickness mitigation method proposed by \citet{ramaserichandra2025dynamiccybersicknessmitigationadaptive}. Their method combines Fixed Foveated Rendering (FFR) with FOV adjustment, uses a machine-learning model to predict cybersickness in real time from head-tracking and kinematic data, and then dynamically adjusts rendering parameters and the field of view. However, the method uses supervised learning rather than reinforcement learning, and its decision policy is limited by the quality and coverage of labelled data.
+
+All of these studies have demonstrated effects in mitigating cybersickness in VR scenarios and have substantially advanced the field.
+
+\subsection{Limitations of Existing Work}
+
+Overall, existing techniques for mitigating VR cybersickness have the following common limitations.
+
+First, their rules are predefined by humans and lack adaptability. For example, the fixed-threshold rules of Fernandes and Feiner and the blur-triggering mechanism of Budhiraja et al. both use manually designed decision logic that cannot be optimised according to real-time changes in a scene.
+
+Second, they do not consider the effects of scene complexity and optic-flow distribution. Some existing methods are controlled mainly by kinematic parameters such as linear and angular velocity and do not adequately consider the effects of scene complexity and optic-flow distribution on visual stimulation. Consequently, the same motion state may present different levels of risk in different visual scenes, which existing rules have difficulty distinguishing~\citep{ozkan2023eyeactivity,9424614}.
+
+Third, existing methods generally configure the magnitude of FOV restriction, the rate of change, and the recovery conditions separately, without jointly optimising the complete dynamic control process. They therefore have difficulty simultaneously balancing estimated cybersickness risk, field-of-view preservation, and control smoothness.
+
+These limitations indicate that dynamic FOV control is suitable for modelling as a continuous sequential decision problem. Reinforcement learning provides a standard framework for learning policies that maximise cumulative reward in sequential interactions. This research uses reinforcement learning to combine kinematic states with visual-motion features and learn the dynamic relationships among the timing, magnitude, and recovery process of FOV restriction.
+
+\section{Application of Reinforcement Learning to VR Comfort Optimisation}
+\label{sec:rl_vr_comfort}
+
+Reinforcement learning is an optimisation method for sequential decision problems. An agent selects an action according to the current environmental state and updates its control policy based on the long-term cumulative outcomes of that action~\citep{sutton2018reinforcement}. In recent years, reinforcement learning has been applied to many forms of adaptive optimisation in VR systems and has achieved promising results.
+
+For rendering optimisation, \citet{10416925} proposed a framework for adaptive foveated rendering based on deep reinforcement learning (DRL). It jointly optimises foveal-layer size, computation-offloading decisions, and wireless resource allocation in an edge-assisted VR system. The work uses a modular DRL architecture to achieve adaptive adjustment in multi-user scenarios and significantly outperforms baseline methods in visual quality and energy efficiency. This research demonstrates the feasibility of using RL to adaptively adjust VR visual parameters.
+
+\citet{kim2021visualcomfort} proposed Visual Comfort Aware-Reinforcement Learning (VCA-RL) to adjust the depth of stereoscopic 3D images. The study models the depth-adjustment process as a Markov decision process, uses the image state as the observation, defines relative movement between the left and right virtual cameras as the action, and constructs the reward function from objective visual-comfort metrics. By continuously performing camera-adjustment actions, the agent learns the trade-off between visual comfort and depth perception. The study directly demonstrates that visual-parameter adjustment can be represented as a continuous sequential decision problem and that a control policy can be learned through reinforcement learning, providing a methodological reference for the state-space, action-space, and reward-function design in this research.
+
+Another important application of RL in VR is adaptive content transmission and quality adjustment. \citet{tsui2026fovrl} proposed the FovRL framework, which uses reinforcement learning to jointly optimise foveated-region parameters and video bitrate in VR cloud gaming. The method adjusts foveated-region encoding intensity and bitrate allocation according to real-time network throughput and system state, balancing perceptual visual quality, bandwidth use, and transmission latency. Evaluation under real network conditions showed that FovRL improves bitrate adaptability and perceptual visual quality while maintaining latency similar to existing methods. Although foveated-region control in this study is not equivalent to dynamically reducing the FOV, it demonstrates that reinforcement learning can continuously adjust VR visual parameters according to real-time state and handle a multi-objective trade-off between visual quality and system performance.
+
+Regarding reinforcement-learning implementation tools, \citet{juliani2018unity} proposed the Unity ML-Agents Toolkit. The toolkit combines the Unity game engine with a reinforcement-learning training framework and provides standardised interfaces for environment interaction, observation and action definition, reward feedback, and multiple reinforcement-learning algorithms. It allows researchers to train and evaluate agents in complex three-dimensional virtual environments. As a mature Unity reinforcement-learning tool, ML-Agents provides a ready-made implementation foundation for this research.
+
+These studies show that reinforcement learning has been used for stereoscopic visual-comfort adjustment, foveated rendering, and VR visual-quality control. These methods all use state observations, continuous or discrete visual actions, and multi-objective reward functions, enabling policies to learn parameter-adjustment behaviour from dynamic environments. This evidence substantially supports the feasibility of using RL for dynamic FOV control, while ML-Agents, as a mature reinforcement-learning training tool, greatly facilitates the practical implementation of this research.
+
+\section{Cybersickness Quantification and Computational Models}
+\label{sec:cyber_quantification}
+
+\subsection{Objective Metrics Based on Scene Motion}
+
+The development of cybersickness mitigation methods requires computational models or unified metrics capable of measuring cybersickness risk. Objective metrics of scene motion provide a means of objective measurement and a theoretical basis for constructing the MDP state space and reward function in this research.
+
+Research~\citep{10.1162/105474601750216803} introduced Spatial Velocity (SV), a metric for quantifying the intensity of scene motion. SV consists of two factors: spatial complexity, or spatial frequency, and motion velocity. The greater the scene's texture density and motion velocity, the stronger its visual-motion signal. Analysis of experimental data confirmed a strong correlation between SV and SSQ: a higher SV value is associated with more severe VR cybersickness.
+
+The direct relevance of SV to this research is that it demonstrates that scene-motion features can serve as indicators of cybersickness risk; in other words, motion intensity is associated with cybersickness. FOV-restriction decisions based on motion state therefore have a reasonable basis. This finding provides a theoretical premise for using virtual-camera parameters such as angular and linear velocity to construct the MDP state space in this research.
+
+In addition to the motion intensity of the virtual camera, \citet{ozkan2023eyeactivity} varied scene complexity across several levels in a participant experiment by progressively increasing the number of moving objects, particles, visual details, and the proportion of the image they occupied. The results showed that scene complexity was a significant predictor of immediate cybersickness discomfort during multiple stages of the experiment. This finding indicates that, at the same motion velocity, a larger number of objects, edges, and dynamic visual elements may produce denser visual stimulation and thereby affect the user's level of discomfort.
+
+To describe more fully the visual stimulation actually produced by the scene structure during camera motion, optic-flow analysis can be used~\citep{horn1981opticalflow}. Optic flow is the vector field of apparent image motion. It contains information not only about motion velocity and direction, but also about spatial distribution. Compared with measuring only a single velocity, such as angular or linear velocity, optic flow can distinguish the visual outcomes produced by the same motion state in different scenes. For example, the same camera rotation may produce only weak detectable optic flow in an open, low-texture region, but may produce a large amount of edge motion and strong peripheral optic flow in a region dense with buildings, trees, or nearby obstacles. Optic flow can therefore connect the kinematic state with the visual composition of a scene.
+
+The Cumulative Entropy Motion Value (CEMV) proposed by \citet{9424614} further combines optic-flow magnitude, direction, regularity, and temporal accumulation to compare the visual-motion characteristics of virtual environments. The results show that regular and sustained optic-flow patterns, together with visual motion in peripheral regions, can serve as important cues for identifying scenes that induce cybersickness. This means that a computational representation of cybersickness risk should consider not only motion velocity but also the spatial location, directional structure, regularity, and duration of visual motion.
+
+An important conclusion can be drawn from this research: in addition to motion intensity, factors such as the spatial distribution and duration of motion signals within the field of view also affect cybersickness. This suggests that the design of an FOV-restriction policy should consider not only the motion state itself, but also factors such as optic flow and duration that describe the actual visual stimulation generated by the current image during camera motion. These features can enable a reinforcement-learning policy to distinguish scenes with similar motion states but different visual stimulation and to learn corresponding FOV-control behaviours.
+
+\subsection{Subjective Assessment Tools}
+
+For subjective assessment, the current mainstream method is the Simulator Sickness Questionnaire (SSQ) designed by \citet{Kennedy01071993}. SSQ divides symptoms into three categories: nausea, oculomotor discomfort, and disorientation. The questionnaire contains 16 specific symptoms across these categories. For each symptom, users report their level of discomfort as none, slight, moderate, or severe. The symptom scores are then calculated and aggregated to obtain the Total Severity (TS) metric. Since its publication, SSQ has been widely used to measure the severity of cybersickness and has become a common standard. However, this method is retrospective when used to assess cybersickness: users complete the questionnaire after the VR experience and give an overall score based on recollection, so it cannot provide real-time feedback on their condition during the experience.
+
+To address this issue, \citet{doi:10.1177/0018720811403736} proposed the Fast Motion Sickness Scale (FMS). FMS is a one-dimensional scale ranging from 0 to 20, on which users verbally report the severity of their cybersickness once per minute during testing. Experiments showed that FMS scores are significantly correlated with total SSQ scores ($r = 0.785$) and that the scale is not affected by participant expectancy effects. The main advantage of FMS is its ability to measure how cybersickness evolves over time instead of assessing it only after an experiment. FMS provides a methodological basis for rapid real-time measurement of cybersickness and for the future user-validation stage of this research. In future user experiments, FMS can be used as an alternative to SSQ to obtain cybersickness progression curves with sufficient temporal resolution to evaluate the dynamic adjustment capability of the RL policy.
+
+\section{Chapter Summary}
+\label{sec:chap2_summary}
+
+This chapter reviewed research related to this study from three perspectives: the physiological mechanisms of cybersickness and existing mitigation techniques, applications of reinforcement learning to visual optimisation in VR, and computational metrics for the objective quantification of cybersickness. A comprehensive analysis of these areas reveals several notable shortcomings in the existing literature. Table~\ref{tab:fov_comparison} systematically compares existing FOV-restriction methods.
+
+\begin{table}[!h]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.23\textwidth}
+    |>{\centering\arraybackslash}p{0.19\textwidth}
+    |>{\centering\arraybackslash}p{0.13\textwidth}
+    |>{\raggedright\arraybackslash}X|
+}
+\hline
+\centering\arraybackslash\bfseries Method &
+\bfseries Strategy Type &
+\bfseries Adaptability &
+\centering\arraybackslash\bfseries Key Limitation \\
+\hline
+
+Dynamic FOV Modification &
+Motion-driven heuristic &
+Low &
+Empirically tuned; ignores individual differences and optic flow \\
+
+Rotation Blurring &
+Motion-driven heuristic &
+Low &
+Uniform application may cause excessive blur and reduce visual quality \\
+
+Gaze-contingent FOV Restrictor &
+Gaze-driven heuristic &
+Low &
+Underlying mitigation rules remain predefined \\
+
+Dynamic FOV Reduction by Zielasko et al. &
+Subjective-feedback heuristic &
+Low &
+Intermittent ratings interrupt interaction and delay adjustment \\
+
+CyberSense &
+Supervised learning &
+Moderate &
+No autonomous policy optimisation; full mitigation evaluation was left for future work \\
+
+Adaptive FFR+FOV &
+Supervised learning &
+Moderate &
+Limited by labelled-data quality and training-data distribution \\
+\hline
+\end{tabularx}
+
+\caption[Comparison of dynamic FOV restriction approaches]
+{Comparison of existing dynamic field-of-view restriction approaches, their strategy types, adaptability, and key limitations.}
+\label{tab:fov_comparison}
+\end{table}
+
+As shown in Table~\ref{tab:fov_comparison}, existing field-of-view (FOV) restriction methods mostly rely on manually specified rules and rarely combine kinematic states with real-time visual-motion features. This research therefore further examines whether reinforcement learning can adaptively adjust the timing, magnitude, and recovery process of FOV restriction according to motion states and optic-flow features, while balancing estimated cybersickness risk, field-of-view preservation, and control smoothness. Based on this research foundation and the identified limitations, Chapter~\ref{chap:ExperimentalMethodology} presents the research questions, comparison methods, experimental conditions, experimental procedure, and corresponding evaluation metrics.

@@ -1,0 +1,23 @@
+BLACKBOARD SUBMISSION TITLE (copy exactly)
+
+Reinforcement Learning-Based Adaptive Dynamic Field-of-View Control for Cybersickness Risk Mitigation in Virtual Reality
+
+
+FILES
+
+Step 2: Abstract_Kehan_Liu.pdf
+Step 3: Declaration_Kehan_Liu.pdf
+Step 4: 03_Dissertation_Kehan_Liu.pdf
+
+
+CHECK STATUS
+
+[PASS] The Step 1 title above exactly matches the dissertation title page and abstract title.
+[PASS] The abstract is a single-page PDF.
+[PASS] The declaration PDF is one page, signed with the name "Kehan Liu", dated August 5, 2026, and kept separate from the dissertation.
+[PASS] The dissertation is a single 77-page A4 PDF.
+[PASS] No student ID label or student number was found in the dissertation.
+[PASS] No signed declaration page or visible signature was found in the dissertation.
+[PASS] No "Draft of" timestamp was found in the dissertation.
+
+The abstract remains included in the complete dissertation and is also supplied separately for Step 2, which is consistent with the stated upload process.

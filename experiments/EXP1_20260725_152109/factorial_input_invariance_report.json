@@ -1,0 +1,11 @@
+﻿{
+  "motionTraceGroupsExpected": 15,
+  "motionTraceGroupsObserved": 15,
+  "motionTraceConsistencyPassed": true,
+  "baselineGroupsExpected": 15,
+  "baselineGroupsTested": 15,
+  "baselineGroupsPassed": 15,
+  "baselineVisualTolerance": 0.005,
+  "baselineVisualInvariancePassed": true,
+  "allPassed": true
+}

@@ -1,0 +1,13 @@
+Method,Event,Mean Response Latency (s),SD (s),Seeds
+RL,Linear Speed,0.587525500,0.128744444,4
+RL,Rotation,0.673086000,0.132418217,4
+RL,Visual Complexity,0.473057500,0.133567209,4
+RL,Combined,0.303966500,0.097368486,4
+Estimated,Linear Speed,7.812022500,0.145123704,4
+Estimated,Rotation,4.958702500,0.155683337,4
+Estimated,Visual Complexity,N/A,N/A,0
+Estimated,Combined,2.581977000,0.064850209,4
+Fernandes,Linear Speed,0.458379650,0.011475544,4
+Fernandes,Rotation,0.917532500,0.010595231,4
+Fernandes,Visual Complexity,N/A,N/A,0
+Fernandes,Combined,0.463072000,0.009187668,4

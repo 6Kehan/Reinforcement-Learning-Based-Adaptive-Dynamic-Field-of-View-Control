@@ -1,0 +1,23 @@
+{
+  "datasetId": "EXP2_UNIFIED_CLOSED_LOOP_FORMAL_V1_FIRST_RUN_4SEED",
+  "sourceRunId": "EXP2_UNIFIED_CLOSED_LOOP_FORMAL_V1/20260726_124742",
+  "datasetRole": "final_analysis_dataset",
+  "collectionScope": "first_uninterrupted_formal_session",
+  "includedSeedCount": 4,
+  "includedSeeds": [
+    20260806,
+    20260807,
+    20260808,
+    20260809
+  ],
+  "includedConditionCount": 4,
+  "methodsPerCondition": 4,
+  "closedLoopCyclesPerSeed": 5,
+  "eventsPerCycle": 4,
+  "expectedMethodFileCount": 16,
+  "expectedEventCycleRows": 320,
+  "expectedCycleRows": 80,
+  "analysisFolder": "analysis_exp2_closed_loop",
+  "rawRuntimeConfig": "experiment_config.json",
+  "visualCalibrationProfile": "visual_calibration_profile.json"
+}

@@ -1,0 +1,21 @@
+{
+  "runFolder": "E:\\Unity_Workspace\\My project (1)_Evaluator\\results\\FOVEvaluation\\EXP2_UNIFIED_CLOSED_LOOP_FORMAL_V1_FIRST_RUN_4SEED\\20260726_124742",
+  "eventCycleRows": 320,
+  "cycleRows": 80,
+  "inputInvarianceAllPassed": true,
+  "methodOrderRotationAllPassed": true,
+  "inputManipulationAllPassed": true,
+  "cycleInputRepeatabilityAllPassed": true,
+  "notes": {
+    "RQ2Unit": "one event within one uninterrupted cycle",
+    "RQ3Unit": "one complete cycle; slopes are within-method across cycle index",
+    "stateReset": "once before each method, never between cycles",
+    "stableBaselineWindow": "last 2 seconds of each 6-second baseline",
+    "repeatabilityRule": "motion and raw-risk consistency are always required; visual-feature consistency is a hard gate only for VisualComplexity and Combined events",
+    "smoothnessRule": "total variation is divided by sampled duration; stable-baseline SD and variation rate distinguish output jitter from intended event transitions",
+    "advanceRestrictionTime": "lead time from a sustained threshold crossing in the two-second pre-event window to programmed riseStart; zero when absent",
+    "postEventOverRestriction": "duration and positive area above the event baseline during recovery",
+    "alignedCurveAggregation": "0.25-second means are computed within each seed-cycle-event first, then averaged across event-cycle observations",
+    "methodOrderRule": "when rotation is enabled, seed repeat r starts at method r modulo the number of methods"
+  }
+}

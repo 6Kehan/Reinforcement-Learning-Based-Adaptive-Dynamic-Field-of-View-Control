@@ -1,0 +1,5 @@
+﻿trialSeed,repeatIndex,rotationEnabled,expectedOrder,actualOrder,passed
+20260806,0,True,RLPolicy -> EstimatedSicknessFOV -> FernandesFeinerFOV -> NoFOVRestriction,RLPolicy -> EstimatedSicknessFOV -> FernandesFeinerFOV -> NoFOVRestriction,True
+20260807,1,True,EstimatedSicknessFOV -> FernandesFeinerFOV -> NoFOVRestriction -> RLPolicy,EstimatedSicknessFOV -> FernandesFeinerFOV -> NoFOVRestriction -> RLPolicy,True
+20260808,2,True,FernandesFeinerFOV -> NoFOVRestriction -> RLPolicy -> EstimatedSicknessFOV,FernandesFeinerFOV -> NoFOVRestriction -> RLPolicy -> EstimatedSicknessFOV,True
+20260809,3,True,NoFOVRestriction -> RLPolicy -> EstimatedSicknessFOV -> FernandesFeinerFOV,NoFOVRestriction -> RLPolicy -> EstimatedSicknessFOV -> FernandesFeinerFOV,True

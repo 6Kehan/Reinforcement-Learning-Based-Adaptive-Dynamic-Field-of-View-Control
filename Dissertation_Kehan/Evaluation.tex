@@ -1,0 +1,516 @@
+\chapter{Evaluation}
+\label{chap:Evaluation}
+
+This chapter presents in detail the three experiments used to evaluate the reinforcement-learning dynamic FOV control policy and their results, in order to verify whether the RL policy trained in Chapter~4 can meet the requirements for state adaptability, adjustment timing, temporal adaptation and output smoothness, and real-time performance proposed in Chapter~3.
+
+The chapter is structured as follows. Section~\ref{sec:ch5_overview_platform} introduces the overall evaluation framework, experimental platforms, comparison methods, and the correspondence between the research questions and the three experiments. Section~\ref{sec:ch5_exp1} presents EXP1, which evaluates the state adaptability of the RL policy through a two-factor experiment involving motion intensity and visual complexity. Section~\ref{sec:ch5_exp2} presents EXP2, which analyses the policy's response latency, recovery behaviour, temporal adaptation, and output smoothness using four types of input event over five consecutive cycles. Section~\ref{sec:ch5_exp3} presents EXP3, which evaluates the real-time performance and long-term runtime stability of the complete control system by replaying a fixed ten-minute motion trajectory on a PICO~4. Finally, Section~\ref{sec:ch5_summary} summarises the main experimental results.
+
+\section{Evaluation Overview and Platforms}
+\label{sec:ch5_overview_platform}
+
+\subsection{Research Questions and Experiment Overview}
+\label{subsec:ch5_research_questions}
+
+To evaluate the performance of the RL policy comprehensively, this study designed three experiments to answer the four research questions proposed in Chapter~3. The experiments form a progression from evaluating control behaviour to validating deployment on the device. EXP1 examines whether RL can adjust the FOV restriction according to motion state and visual complexity. EXP2 evaluates the timing with which RL applies and removes restrictions, and examines its temporal adaptation and output smoothness during continuous operation. EXP3 validates the real-time operating capability of the RL policy on the target VR device. Table~\ref{tab:ch5_rq_experiment_mapping} gives the correspondence between the research questions and the final experiments.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.25\textwidth}
+    |>{\centering\arraybackslash}p{0.14\textwidth}
+    |>{\raggedright\arraybackslash}X|}
+\hline
+\centering\arraybackslash\bfseries Research Question &
+\bfseries Final Experiment &
+\centering\arraybackslash\bfseries Main Evaluation Content \\
+\hline
+RQ1: State adaptability & EXP1 & Motion response, visual response, and consistency across seeds \\
+RQ2: Adjustment timing & EXP2 & Response rate, response latency, response amplitude, and recovery time \\
+RQ3: Temporal adaptation and output smoothness & EXP2 & Temporal change in cycle-mean restriction, total variation rate, baseline fluctuation, and maximum single-step change \\
+RQ4: Real-time performance & EXP3 & Frame rate, frame time, CPU/GPU overhead, late frames, and memory stability \\
+\hline
+\end{tabularx}
+\caption[Correspondence between the research questions and final experiments]
+{Correspondence between the four research questions and the experiments and measurements used to evaluate them.}
+\label{tab:ch5_rq_experiment_mapping}
+\end{table}
+
+To compare the RL policy with different control mechanisms, all three experiments use three baseline methods: Estimated Sickness FOV, which adjusts the FOV according to a cumulative risk proxy; Fernandes--Feiner FOV, which adjusts the FOV according to linear and angular velocity; and No FOV Restriction, which always maintains the full field of view. These three methods represent cumulative-state rule-based control, instantaneous-motion rule-based control, and control without intervention, respectively. The specific designs of the three baseline methods were described in full in Chapter~3.
+
+\subsection{Evaluation Platforms}
+\label{subsec:ch5_platforms}
+
+EXP1 and EXP2 were both executed on a PC. These two experiments mainly examine the policy's adaptability, dynamic response speed, and stability during continuous operation. The PC platform allows input variables such as motion intensity and visual complexity to be controlled more conveniently and precisely. Because these experiments focus on the policy's decisions and control behaviour under given inputs rather than hardware performance, the execution platform does not change the decisions of the RL policy itself when the inputs, model, and control parameters are kept unchanged.
+
+EXP3 was deployed on a PICO~4 to measure the frame rate, CPU/GPU performance, late frames, memory, and inference overhead in an actual XR runtime. The main experimental environments are shown in Table~\ref{tab:ch5_platform_environment}.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.22\textwidth}
+    |>{\raggedright\arraybackslash}p{0.36\textwidth}
+    |>{\raggedright\arraybackslash}X|}
+\hline
+\centering\arraybackslash\bfseries Item &
+\centering\arraybackslash\bfseries PC Simulation (EXP1/EXP2) &
+\centering\arraybackslash\bfseries PICO 4 Device (EXP3) \\
+\hline
+Unity version & 6000.3.7f1 & 6000.3.7f1 \\
+Operating system & Windows 11 & Android 10 / API 29 \\
+Processor & Intel Core i5-12500H & Qualcomm XR2 platform \\
+Graphics hardware & NVIDIA RTX 3060 Laptop GPU & PICO 4 integrated GPU \\
+Memory & 16 GB & 8 GB \\
+Display/target frame rate & Game View at $1207\times595$; uncapped & 90 Hz; 11.111 ms frame budget \\
+Visual capture & $64\times36$ independent capture texture; 0.1 s sampling interval & Runs together with the complete control system \\
+\hline
+\end{tabularx}
+\caption[Experimental platforms and runtime environments]
+{Hardware, software, display, and visual-capture configurations used for the PC simulation experiments and the PICO~4 device experiment.}
+\label{tab:ch5_platform_environment}
+\end{table}
+
+\section{EXP1: Adaptability under Motion Intensity and Visual Complexity}
+\label{sec:ch5_exp1}
+
+\subsection{Experimental Design}
+\label{subsec:ch5_exp1_design}
+
+EXP1 was used to answer RQ1: whether the RL policy can adaptively adjust the FOV restriction according to motion state and scene visual complexity.
+
+The final experiment used a $3\times3$ two-factor full-factorial design in which EXP1 varied motion intensity and visual complexity simultaneously. Motion intensity was divided into low, medium, and high levels, denoted by M1, M2, and M3. The motion-intensity levels were defined according to linear velocity, yaw angular velocity, and pitch angle. As motion intensity increased, these factors increased proportionally. The specific parameters are given in Table~\ref{tab:ch5_motion_intensity_levels}.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.13\textwidth}
+    |>{\centering\arraybackslash}p{0.11\textwidth}
+    |>{\centering\arraybackslash}p{0.17\textwidth}
+    |>{\centering\arraybackslash}p{0.18\textwidth}
+    |>{\centering\arraybackslash}p{0.17\textwidth}
+    |>{\centering\arraybackslash}X|}
+\hline
+\centering\arraybackslash\bfseries Motion Level &
+\bfseries Intensity Multiplier &
+\bfseries Nominal Mean Linear Velocity &
+\bfseries Linear-Velocity Range &
+\bfseries Maximum Yaw Angular Velocity &
+\bfseries Maximum Pitch Amplitude \\
+\hline
+M1 (low) & 1.0 & 1.0 m/s & 0.75--1.25 m/s & $15^\circ$/s & $6^\circ$ \\
+M2 (medium) & 1.5 & 1.5 m/s & 1.125--1.875 m/s & $22.5^\circ$/s & $9^\circ$ \\
+M3 (high) & 2.0 & 2.0 m/s & 1.50--2.50 m/s & $30^\circ$/s & $12^\circ$ \\
+\hline
+\end{tabularx}
+\caption[Motion-intensity level settings]
+{Linear-velocity, yaw, and pitch parameters used to define the three motion-intensity levels in EXP1.}
+\label{tab:ch5_motion_intensity_levels}
+\end{table}
+
+Visual complexity was likewise divided into low, medium, and high levels, denoted by V1, V2, and V3. Visual complexity was defined by the number of objects in the scene and their distance from the motion path, with the two factors also following a multiplicative relationship. The specific parameters are shown in Table~\ref{tab:ch5_visual_complexity_levels}.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{
+    |>{\centering\arraybackslash}p{0.12\textwidth}
+    |>{\centering\arraybackslash}p{0.17\textwidth}
+    |>{\centering\arraybackslash}p{0.25\textwidth}
+    |>{\raggedright\arraybackslash}X|}
+\hline
+\bfseries Visual Level &
+\bfseries Number of Scene Objects &
+\bfseries Nominal Lateral Distance from Motion Path &
+\centering\arraybackslash\bfseries Visual Complexity \\
+\hline
+V1 & 12 & 10 m & Fewer objects located farther from the motion path \\
+V2 & 24 & 7 m & Intermediate number of objects and spatial distance \\
+V3 & 36 & 4 m & More objects located closer to the motion path \\
+\hline
+\end{tabularx}
+\caption[Visual-complexity level settings]
+{Object counts and nominal lateral distances used to define the three visual-complexity levels in EXP1.}
+\label{tab:ch5_visual_complexity_levels}
+\end{table}
+
+Figure~\ref{fig:ch5_visual_complexity} shows the actual scenes for the three visual-complexity levels. V1 contains fewer objects, most of which are farther from the motion path. V2 increases the number of scene objects and shortens their lateral distance. V3 contains the largest number of objects at the shortest distance.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{ch5_visual_complexity.png}
+    \caption[Scene examples for the three visual-complexity levels]
+    {Scene examples for the three visual-complexity levels. From left to right: V1, V2, and V3.}
+    \label{fig:ch5_visual_complexity}
+\end{figure}
+
+Pairwise combinations of the two factors produced nine experimental conditions. For example, M1V1 denotes low motion intensity and low visual complexity, while M3V3 denotes high motion intensity and high visual complexity. Each condition lasted 15 s during testing.
+
+Each method ran through the nine experimental conditions in sequence, and this process was repeated under five different seeds, producing 45 experimental-condition instances in total.
+
+To ensure fair comparisons between methods, each condition instance was first used to record a complete input trace without enabling any FOV restriction. This included the camera-motion state, scene visual features, and risk-proxy value before FOV intervention. RL, Estimated, Fernandes, and No FOV then replayed the recorded data in turn. Thus, the four methods received exactly the same inputs under a given experimental condition, and differences in the final results can be attributed to the control methods themselves rather than to differences in the motion trajectories or visual scenes.
+
+\subsection{RL Adaptability Results}
+\label{subsec:ch5_exp1_rl_results}
+
+The mean restrictions produced by RL under the nine conditions are shown in Figure~\ref{fig:ch5_exp1_rl_heatmap}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth,height=0.65\textheight,keepaspectratio]{ch5_exp1_rl_mean_restriction_heatmap.png}
+    \caption[Mean FOV restriction produced by RL in EXP1]
+    {Mean normalised FOV restriction produced by the RL policy for each combination of motion intensity and visual complexity. Values show the mean and standard deviation across five runs.}
+    \label{fig:ch5_exp1_rl_heatmap}
+\end{figure}
+
+Across each row, the restriction increased continuously as visual complexity increased. Across each column, the restriction also increased continuously as motion intensity increased. The lowest restriction occurred under M1V1, at 0.1132, and the highest occurred under M3V3, at 0.4846. The heatmap shows that the RL policy can respond to both motion and visual inputs and adjust the degree of FOV restriction according to changes in the intensity of both input types.
+
+To examine the reliability of the data, the motion effect and visual effect were calculated separately under the five random seeds.
+
+The seed-level motion effect, M3$-$M1, was $0.2362\pm0.0060$, with a 95\% confidence interval of $[0.2288, 0.2436]$. The difference was positive for all five seeds, and all 15 seed-by-V combinations at fixed visual levels satisfied M1$<$M2$<$M3. This shows that increasing motion intensity caused RL to apply stronger FOV restrictions regardless of changes in visual complexity and object layout.
+
+The visual effect, V3$-$V1, was $0.1379\pm0.0221$, with a 95\% confidence interval of $[0.1105, 0.1653]$. All 15 seed-by-M combinations at fixed motion levels also satisfied V1$<$V2$<$V3. Therefore, when the motion input remained unchanged, RL still actively strengthened the FOV restriction as the number of objects in the scene increased and their distance decreased. This indicates that the changes were consistent and were not caused by individual random scenes.
+
+The analysis shows that motion intensity and visual complexity each affect the FOV-control output of RL. RL increases the FOV restriction as motion intensity rises. When the motion input remains unchanged, it also increases the restriction as visual complexity rises.
+
+Based on the above analysis, the RL policy has adaptive control capability with respect to motion state and visual complexity. It can perceive motion intensity, identify changes in scene visual complexity, and change the restriction accordingly. Both types of response occurred consistently across the five random scene layouts. This supports RQ1: the RL policy can adaptively adjust FOV restriction according to changes in motion and visual inputs.
+
+\subsection{Method Comparison}
+\label{subsec:ch5_exp1_comparison}
+
+Table~\ref{tab:ch5_exp1_method_comparison} compares the mean restriction, motion response, and visual response of the four methods.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Method} & \textbf{Mean Restriction} & \textbf{Motion Response} & \textbf{Visual Response} \\
+\hline
+RL & 0.3024 & 0.2362 & 0.1379 \\
+Estimated & 0.1862 & 0.1491 & 0.0415 \\
+Fernandes & 0.2986 & 0.1992 & 0 \\
+No FOV & 0 & 0 & 0 \\
+\hline
+\end{tabular}
+\caption[Overall comparison of the four methods in EXP1]
+{Mean restriction, motion response, and visual response of the four control methods in EXP1.}
+\label{tab:ch5_exp1_method_comparison}
+\end{table}
+
+The four methods exhibit different control characteristics. The mean normalised FOV restriction of RL was 0.3024, the highest among the four methods, but only slightly higher than the 0.2986 of Fernandes. The mean restriction of Estimated was 0.1862, clearly lower than those of RL and Fernandes. It should be noted that mean restriction mainly reflects the overall degree of restriction applied by a method and cannot be used alone to judge the quality of control.
+
+For motion response, RL produced a response value of 0.2362, higher than the 0.1992 of Fernandes and the 0.1491 of Estimated. This indicates that RL was the most sensitive to changes in motion state. Fernandes also showed a strong motion response, which is consistent with its design of adjusting the FOV directly according to linear and angular velocity. Estimated also responded to motion changes, but with a relatively smaller amplitude.
+
+For visual response, the value for RL was 0.1379, clearly higher than the 0.0415 of Estimated and the zero visual response of Fernandes. The latter is consistent with the design of Fernandes, which reads only motion information. Estimated had some visual response, but its response amplitude was approximately 30\% of that of RL, indicating that visual input had a relatively limited influence on its output. RL showed the strongest motion response and visual response simultaneously, indicating that it can use both motion state and scene visual information rather than relying on a single input source.
+
+Estimated can respond to both motion and visual inputs because it directly uses the risk proxy defined during training as the basis for control. This risk proxy is calculated jointly from motion state and scene visual-motion features. Therefore, a change in either input may change the risk-proxy value and further affect the FOV-restriction output of Estimated. Its motion and visual responses are therefore a direct result of its design mechanism rather than a learned control behaviour.
+
+Overall, RL has both strong motion adaptability and strong visual adaptability. Fernandes responds consistently to motion input but cannot respond to visual complexity. Estimated responds to both input types, but with weaker response amplitudes. The results therefore support the conclusion that RL has more comprehensive multimodal adaptability.
+
+\section{EXP2: Evaluation of Adjustment Timing and Cycle Stability}
+\label{sec:ch5_exp2}
+
+\subsection{Experimental Design}
+\label{subsec:ch5_exp2_design}
+
+EXP2 was used to answer RQ2 and RQ3: whether the RL policy can apply and remove FOV restriction promptly after different stimulus events, and whether it can adapt stably over time according to cumulative state during continuous operation while maintaining smooth FOV output.
+
+Four event types were designed for the experiment, as shown in Table~\ref{tab:ch5_exp2_event_design}.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.13\textwidth}
+    |>{\centering\arraybackslash}p{0.10\textwidth}
+    |>{\raggedright\arraybackslash}p{0.12\textwidth}
+    |>{\raggedright\arraybackslash}p{0.18\textwidth}
+    |>{\raggedright\arraybackslash}p{0.19\textwidth}
+    |>{\raggedright\arraybackslash}X|}
+\hline
+\centering\arraybackslash\bfseries Event &
+\bfseries Cycle Time &
+\centering\arraybackslash\bfseries Linear Velocity &
+\centering\arraybackslash\bfseries Rotation Input &
+\centering\arraybackslash\bfseries Visual Complexity &
+\centering\arraybackslash\bfseries Experimental Purpose \\
+\hline
+Linear Speed & 6--22 s & $1\rightarrow2$ m/s & No additional disturbance & Maintained at low complexity & Test response and recovery under a pure increase in linear velocity \\
+Rotation & 22--38 s & Maintained at 1 m/s & Periodic yaw added; $60^\circ$/s envelope, 4 s period & Maintained at low complexity & Test response and recovery under increased rotational motion \\
+Visual Complexity & 38--54 s & Maintained at 1 m/s & No additional disturbance & High-complexity objects appear; lateral distance decreases from 10 m to 4 m & Test response speed to visual complexity \\
+Combined & 54--70 s & $1\rightarrow2$ m/s & Yaw disturbance at $60^\circ$/s with a 4 s period & Switched to high complexity simultaneously & Test the combined response when motion and visual input increase together \\
+\hline
+\end{tabularx}
+\caption[Four event types used in EXP2]
+{Timing, input changes, and purposes of the four stimulus-event types used in each EXP2 cycle.}
+\label{tab:ch5_exp2_event_design}
+\end{table}
+
+Each event lasted 16 s: a 1 s smooth increase, 8 s of high stimulus, a 1 s smooth decrease, and 6 s of recovery. Taking the Linear Speed event as an example, velocity increased smoothly from 1 m/s to 2 m/s during 0--1 s, remained at 2 m/s during 1--9 s, decreased smoothly from 2 m/s to 1 m/s during 9--10 s, and remained at 1 m/s during 10--16 s.
+
+The experiment used four fixed random seeds. For each seed, one shared 350 s input trajectory was first collected and was then replayed separately by the four methods. The trajectory formed a closed loop, and each method required 70 s to complete one circuit. Each method completed five consecutive cycles, giving a total duration of 350 s. Each cycle contained Linear Speed, Rotation, Visual Complexity, and Combined events in sequence. The method's internal state was not reset between cycles, but it was reinitialised between methods. This produced 16 method runs, 80 complete cycles, and 320 events in total.
+
+\subsection{Adjustment-Timing Results}
+\label{subsec:ch5_exp2_timing_results}
+
+Table~\ref{tab:ch5_rl_event_response_recovery} compares the response rate, response latency, recovery time, and response amplitude of RL for the Linear Speed, Rotation, Visual Complexity, and Combined events.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Event} & \textbf{Response Rate} & \textbf{Latency (s)} & \textbf{Recovery (s)} & \textbf{Amplitude} \\
+\hline
+Linear Speed & 100\% & $0.588\pm0.129$ & $0.110\pm0.054$ & $0.237\pm0.015$ \\
+Rotation & 100\% & $0.673\pm0.132$ & $0.334\pm0.149$ & $0.227\pm0.020$ \\
+Visual Complexity & 100\% & $0.473\pm0.134$ & $0.450\pm0.120$ & $0.156\pm0.021$ \\
+Combined & 100\% & $0.304\pm0.097$ & $0.658\pm0.248$ & $0.559\pm0.010$ \\
+\hline
+\end{tabular}
+\caption[RL response and recovery for the four event types]
+{Response rate, response latency, recovery time, and response amplitude of RL for the four event types in EXP2.}
+\label{tab:ch5_rl_event_response_recovery}
+\end{table}
+
+RL produced an effective response for all four event types across the four seeds and five cycles. This shows that the response capability of RL covers linear velocity, rotation, visual complexity, and combined motion--visual stimuli, supporting the conclusion from EXP1.
+
+The Combined event produced the fastest response and the largest amplitude, showing that the policy rapidly increased the restriction when motion and visual input increased simultaneously. Recovery was fastest for the Linear Speed event.
+
+The specific performance of RL must be compared jointly with the other baseline methods. Table~\ref{tab:ch5_method_event_response_latency} gives the response rates and effective response latencies of the four methods.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.14\textwidth}
+    |>{\centering\arraybackslash}X
+    |>{\centering\arraybackslash}X
+    |>{\centering\arraybackslash}X
+    |>{\centering\arraybackslash}X|}
+\hline
+\centering\arraybackslash\bfseries Method &
+\bfseries Linear &
+\bfseries Rotation &
+\bfseries Visual &
+\bfseries Combined \\
+\hline
+RL & 100\%; 0.588 s & 100\%; 0.673 s & 100\%; 0.473 s & 100\%; 0.304 s \\
+Estimated & 20\%; 7.812 s & 20\%; 4.959 s & 0\%; N/A & 100\%; 2.582 s \\
+Fernandes & 100\%; 0.458 s & 100\%; 0.918 s & 0\%; N/A & 100\%; 0.463 s \\
+No FOV & 0\%; N/A & 0\%; N/A & 0\%; N/A & 0\%; N/A \\
+\hline
+\end{tabularx}
+\caption[Event response rates and latencies of the four methods]
+{Effective response rates and mean response latencies of the four methods for each EXP2 event type.}
+\label{tab:ch5_method_event_response_latency}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{ch5_exp2_effective_response_latency_by_event.png}
+    \caption[Effective response latency across event types in EXP2]
+    {Effective response latency of RL, Estimated, and Fernandes across the four event types. Error bars show the standard deviation across four seeds; missing bars indicate that no effective response was available.}
+    \label{fig:ch5_exp2_response_latency}
+\end{figure}
+
+In terms of response speed, RL responded fastest to the Combined event, with a latency of 0.304 s, followed by the Visual Complexity, Linear Speed, and Rotation events.
+
+Fernandes achieved a 100\% response rate for the Linear Speed, Rotation, and Combined motion events, but could not respond to the visual-only event. Fernandes was faster than RL for the Linear Speed event, but slower than RL for the Rotation and Combined events. Estimated was affected by its cumulative risk state and control threshold. Its response rates for both Linear Speed and Rotation were only 20\%, with response latencies of 7.812 s and 4.959 s, respectively. Although it achieved a 100\% response rate for the Combined event, its mean latency was still 2.582 s.
+
+Overall, RL covered all four stimulus types while maintaining relatively short response times. Fernandes responded rapidly to motion but had no visual adaptability. Estimated could use a risk proxy containing both motion and visual information, but its response was clearly slower. RL therefore showed more comprehensive event-response capability.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{ch5_exp2_recovery_time_by_event.png}
+    \caption[Recovery time across event types in EXP2]
+    {Recovery time of RL, Estimated, and Fernandes across the four event types. Error bars show the standard deviation across four seeds; missing bars indicate that no effective recovery was available.}
+    \label{fig:ch5_exp2_recovery_time}
+\end{figure}
+
+In terms of recovery speed, Fernandes recovered fastest for the motion events to which it could respond. This result is consistent with its control mechanism: when the motion stimulus decreases, the target restriction also decreases immediately. However, Fernandes does not read visual-motion features and produced no effective response for the Visual Complexity event.
+
+RL recovered fastest for Linear Speed, at $0.110\pm0.054$ s, and slowest for Combined, at $0.658\pm0.248$ s. Overall, the more risk sources an event contained and the larger the response amplitude, the longer RL required to recover.
+
+Estimated achieved effective recovery only for the Linear Speed event, with a mean recovery time of $1.726\pm0.202$ s, clearly slower than RL and Fernandes. Although the Rotation and Combined events reached the effective-response threshold, none completed an effective recovery within the 6 s recovery window.
+
+Overall, RL recovered more slowly than Fernandes, but it was the only method that achieved both an effective response and an effective recovery for all four event types. The main advantage of RL is therefore more comprehensive recovery capability across motion and visual inputs, while its recovery speed requires further improvement.
+
+For RQ2, EXP2 shows that RL has the most comprehensive dynamic-stimulus response capability among the four methods. It produces an effective restriction for linear velocity, rotation, pure visual complexity, and combined events, and produces detectable recovery after the stimulus is removed. However, its recovery is much slower than that of Fernandes and requires further improvement.
+
+\subsection{Temporal Adaptation and Output Smoothness}
+\label{subsec:ch5_exp2_temporal_smoothness}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{ch5_exp2_cycle_mean_fov_restriction.png}
+    \caption[Mean FOV restriction over five consecutive cycles]
+    {Changes in cycle-mean normalised FOV restriction over five consecutive cycles for RL, Estimated, Fernandes, and No FOV.}
+    \label{fig:ch5_exp2_cycle_mean}
+\end{figure}
+
+As shown in Figure~\ref{fig:ch5_exp2_cycle_mean}, the cycle-mean restriction of RL gradually increased from 0.187 in Cycle~1 to 0.260 in Cycle~5. Most of the increase occurred during the first two cycles and then gradually diminished. This indicates that, as runtime and accumulated risk increased, RL appropriately raised the overall FOV restriction without rapidly reaching the maximum restriction. Combined with the preceding results, RL maintained a 100\% effective response rate for all four event types throughout the five cycles. The increase in overall restriction therefore did not cause it to lose the ability to identify individual motion or visual events. Thus, the between-cycle change of RL represents adaptation to continuous runtime and cumulative risk rather than control drift.
+
+The cycle-mean restriction of Estimated increased rapidly from 0.118 to 0.394 and gradually approached 0.458 in subsequent cycles. Because this method controls the FOV directly using the cumulative risk proxy, its output quickly entered a higher restriction state as risk continued to accumulate. Although this change also reflects temporal accumulation, the early change was too large and insufficiently smooth.
+
+The cycle-mean restriction of Fernandes remained at approximately 0.258 throughout. It was highly consistent under repeated input but did not adjust its output according to cumulative risk state, and therefore did not exhibit clear temporal adaptation.
+
+To evaluate further whether the FOV changes were smooth, the experiment calculated the total variation rate per unit time, the stable-baseline standard deviation, and the mean maximum single-step change.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.18\textwidth}
+    |>{\centering\arraybackslash}p{0.22\textwidth}
+    |>{\centering\arraybackslash}p{0.26\textwidth}
+    |>{\centering\arraybackslash}X|}
+\hline
+\centering\arraybackslash\bfseries Method &
+\bfseries Total Variation Rate (TV/s) &
+\bfseries Stable-Baseline Standard Deviation &
+\bfseries Mean Maximum Single-Step Change \\
+\hline
+RL & $0.566\pm0.006$ & $0.054\pm0.007$ & $0.157\pm0.008$ \\
+Estimated & $0.008\pm0.000$ & $0.003\pm0.000$ & $0.002\pm0.000$ \\
+Fernandes & $0.029\pm0.000$ & $0.000\pm0.000$ & $0.031\pm0.001$ \\
+No FOV & 0.000 & 0.000 & 0.000 \\
+\hline
+\end{tabularx}
+\caption[Output smoothness of the four methods]
+{Total variation rate, stable-baseline fluctuation, and mean maximum single-step change of the four methods in EXP2.}
+\label{tab:ch5_output_smoothness}
+\end{table}
+
+The total variation rate of RL was 0.566/s, clearly higher than the 0.008/s of Estimated and the 0.029/s of Fernandes. This result shows that the FOV output of RL changed considerably between adjacent control instants and still fluctuated visibly during stable-baseline stages. The higher variation rate and single-step changes may cause the mask to contract and expand frequently, allowing the user to perceive sudden changes in the field of view. The current RL control output therefore lacks sufficient smoothness.
+
+RQ3 is consequently only partially supported. RL can adjust the overall restriction level according to cumulative risk during continuous operation, but it does not exhibit sufficiently smooth and stable FOV-control behaviour. The current policy still needs to be improved to reduce output fluctuations.
+
+\section{EXP3: PICO 4 Real-Time Performance and Ten-Minute Stability}
+\label{sec:ch5_exp3}
+
+\subsection{Experimental Setup}
+\label{subsec:ch5_exp3_setup}
+
+EXP3 was used to answer RQ4: whether the performance overhead produced after deploying the RL policy on a real VR headset is within an acceptable range, and whether the system can remain stable during continuous operation.
+
+The experiment was conducted on a PICO~4. The application target refresh rate was set to 90 Hz, corresponding to a theoretical per-frame budget of 11.111 ms. All four methods used the same Unity scene, graphics settings, and fixed random motion trajectory. Before each method began, the motion trajectory, controller state, and recording module were restored to the same initial state. A 60 s warm-up was then performed to allow the scene rendering, XR runtime, and control modules to enter a stable state before 600 s of formal recording. A 300 s low-load cool-down was placed between adjacent methods to reduce the effect of accumulated device temperature on subsequent results. The four methods were run in the order No FOV, Fernandes, Estimated, and RL. The total formal measurement time was 40 min.
+
+After the dynamic FOV function had been successfully ported to the headset, the effect of the dynamic FOV mask in VR was as shown in Figure~\ref{fig:ch5_pico4_fov_levels}. As the degree of FOV restriction increased, the central visible region gradually became smaller, while the peripheral field of view was smoothly occluded.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{ch5_pico4_fov_restriction_levels.png}
+    \caption[Display effects of different FOV-restriction levels on PICO 4]
+    {Display effects of different FOV-restriction levels on PICO~4. From left to right: no restriction, mild restriction, moderate restriction, and maximum restriction.}
+    \label{fig:ch5_pico4_fov_levels}
+\end{figure}
+
+The formal analysis retained only the metrics directly related to real-time performance and long-term stability. The real-time performance metrics were mean FPS, 1\% low FPS, P99 frame time, Unity main-thread time, PICO App GPU time, and FrmLate. The long-term stability metrics were the change in frame time between the final 5 min and the first 5 min, and the Unity memory trend during the ten-minute run. These metrics indicate whether RL inference and FOV control cause a clear reduction in frame rate, an increase in computation overhead or late frames, or continuous memory growth.
+
+\subsection{Real-Time Performance}
+\label{subsec:ch5_exp3_realtime}
+
+Table~\ref{tab:ch5_pico4_realtime_performance} compares the mean FPS, 1\% low FPS, P99 frame time, Unity main-thread time, PICO App GPU time, and runtime late-frame count of the four methods.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.13\textwidth}
+    |>{\centering\arraybackslash}X
+    |>{\centering\arraybackslash}X
+    |>{\centering\arraybackslash}X
+    |>{\centering\arraybackslash}X
+    |>{\centering\arraybackslash}X
+    |>{\centering\arraybackslash}p{0.09\textwidth}|}
+\hline
+\centering\arraybackslash\bfseries Method &
+\bfseries Mean FPS &
+\bfseries 1\% Low FPS &
+\bfseries P99 Frame Time (ms) &
+\bfseries Main Thread (ms) &
+\bfseries GPU (ms) &
+\bfseries FrmLate \\
+\hline
+No FOV & 89.9983 & 78.8412 & 12.3319 & 4.0187 & 7.0818 & 8 \\
+Fernandes & 89.9983 & 79.1763 & 12.2836 & 3.9247 & 7.1562 & 17 \\
+Estimated & 89.9981 & 79.3547 & 12.2880 & 3.9204 & 7.1154 & 9 \\
+RL & 89.9965 & 78.7090 & 12.3455 & 4.0357 & 7.1308 & 15 \\
+\hline
+\end{tabularx}
+\caption[Real-time performance of the four methods on PICO 4]
+{Frame-rate, frame-time, main-thread, GPU, and late-frame measurements of the four methods during ten-minute runs on PICO~4.}
+\label{tab:ch5_pico4_realtime_performance}
+\end{table}
+
+The mean FPS values of all four methods were close to 90, with a maximum difference of less than 0.002 FPS. This shows that RL did not cause a practically meaningful reduction in mean frame rate. The 1\% low FPS values of all four methods were approximately 79 FPS, while their P99 frame times were approximately 12.3 ms, with only small differences between methods. Although the P99 frame time of RL was slightly higher than those of the other methods, its difference from No FOV was only approximately 0.014 ms, which is insufficient to indicate a clear degradation in tail performance.
+
+The mean main-thread time of RL was 4.0357 ms, and its mean GPU time was 7.1308 ms, both within the same range as the three baseline methods. RL recorded 15 FrmLate frames, more than No FOV and Estimated but fewer than the 17 recorded by Fernandes, and remained within the overall variation range of the baseline methods. Considering the mean FPS, 1\% low FPS, P99 frame time, main-thread time, GPU time, and FrmLate results together, no clear additional burden on PICO~4 real-time performance was observed from RL inference and FOV control.
+
+\subsection{Long-Term Runtime Stability}
+\label{subsec:ch5_exp3_longterm}
+
+To determine whether performance degraded as runtime increased, the experiment calculated the difference between the mean frame time in the final 5 min and that in the first 5 min, and compared the Unity memory data over 10 min. A negative change in second-half frame time indicates that the mean frame time did not increase during the final 5 min. The memory trend indicates whether memory increased continuously with runtime.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.18\textwidth}
+    |>{\centering\arraybackslash}p{0.38\textwidth}
+    |>{\centering\arraybackslash}X|}
+\hline
+\centering\arraybackslash\bfseries Method &
+\bfseries Final 5 min minus First 5 min Frame-Time Difference (ms) &
+\bfseries Unity Memory Trend (MB/min) \\
+\hline
+No FOV & $-0.000104$ & $+0.00637$ \\
+Fernandes & $-0.000123$ & $+0.00404$ \\
+Estimated & $-0.000191$ & $-0.00034$ \\
+RL & $-0.000093$ & $+0.00498$ \\
+\hline
+\end{tabularx}
+\caption[Long-term runtime stability of the four methods]
+{Change in mean frame time between the two halves of each run and the Unity memory trend over ten minutes for the four methods.}
+\label{tab:ch5_longterm_stability}
+\end{table}
+
+The second-half frame-time changes of all four methods were negative, indicating that the mean frame time did not increase during the final 5 min. The change for RL was $-0.000093$ ms, within the same order of magnitude as the other methods. No continuous performance degradation with increasing runtime was therefore observed.
+
+The Unity memory trend of RL was $+0.00498$ MB/min. Over 10 min, this corresponds to an increase of approximately 0.05 MB. The magnitude of this change was small and within the same range as No FOV and Fernandes, and does not constitute continuous memory growth of engineering significance. The trend for Estimated was close to zero. None of the four methods showed a clear sign of a memory leak.
+
+Considering the results of both tables, RL could essentially maintain the 90 Hz target refresh rate on PICO~4, and its main-thread, GPU, tail-frame-time, and late-frame metrics were similar to those of the baseline methods. After 10 min of continuous operation, RL showed neither frame-time degradation nor clear memory growth. EXP3 therefore supports RQ4: under the current PICO~4 device, experimental scene, 90 Hz refresh rate, and model configuration, the RL dynamic FOV control system meets the requirements for real-time operation and sustained stability without introducing unacceptable performance consumption.
+
+\section{Chapter Summary}
+\label{sec:ch5_summary}
+
+This chapter completed a systematic evaluation of the RL dynamic FOV control policy through three formal experiments. EXP1 showed that the FOV restriction produced by RL increased with both motion intensity and visual complexity, and maintained consistent trends across five random scene layouts.
+
+EXP2 showed that RL responded effectively to linear velocity, rotation, pure visual complexity, and combined stimuli, covering more event types than the two rule-based baselines. Its mean restriction also changed gradually during continuous operation, demonstrating some temporal adaptability. However, the output variation rate and maximum single-step change of RL were high, with clear fluctuations and abrupt changes. In addition, some of its response and recovery speeds were slower than those of the baseline methods. The output smoothness and recovery-response speed of the current policy therefore require further improvement.
+
+EXP3 further showed that, when the RL policy ran continuously for ten minutes on PICO~4 with a 90 Hz target, its frame rate, CPU/GPU measurements, late frames, memory, and second-half trends were within ranges similar to those of the baseline methods. Its performance cost on the headset can therefore be considered acceptable. Accordingly, RQ1, RQ2, and RQ4 are fully supported by the experimental evidence, whereas RQ3 is only partially supported. The related conclusions, limitations, and future work are discussed further in the next chapter.

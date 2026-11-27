@@ -1,0 +1,41 @@
+\chapter{Conclusions \& Future Work}
+\label{chap:Conclusions}
+
+\section{Conclusions}
+\label{sec:ch6_conclusions}
+
+This study addresses the problem that traditional dynamic field-of-view (FOV) restriction methods rely on fixed thresholds and are difficult to adapt to complex VR scenes by proposing a reinforcement-learning-based adaptive dynamic FOV control method. The study models the problem as a Markov decision process, constructs a 23-dimensional state space containing motion state, visual optical flow, cumulative risk, and historical control information, and uses the PPO algorithm to learn a continuous FOV control policy. The reward function jointly considers cybersickness risk, field-of-view preservation, and action changes, allowing the policy to make a dynamic trade-off between risk mitigation and visual experience.
+
+EXP1 in Chapter~5 showed that the RL policy could respond simultaneously to motion intensity and visual complexity. Its mean degree of FOV restriction gradually increased as motion intensity and visual complexity increased, and this trend remained consistent across different random seeds. Compared with the baseline methods, RL could respond not only to motion changes but also to changes in pure visual complexity, indicating that it has relatively comprehensive multimodal state adaptability.
+
+EXP2 showed that RL achieved a 100\% effective response rate for linear acceleration, rotation, increased visual complexity, and combined stimuli, and could restore the field of view after the stimuli ended. Therefore, the dynamic response range of RL was more comprehensive than those of rule-based methods that relied only on motion state or cumulative thresholds. However, its total output variation rate and maximum single-step change were clearly higher than those of the baseline methods, and its recovery after some events was also slower. This shows that RL has temporal adaptability, but its control smoothness remains insufficient.
+
+EXP3 showed that the system could run continuously for ten minutes on PICO~4 at a mean frame rate close to 90 FPS, without clear frame-time degradation or continuous memory growth.
+
+Overall, compared with traditional rule-based methods, the reinforcement-learning policy can combine motion state, visual complexity, and cumulative risk, demonstrating more comprehensive state adaptability and event-response capability, while also being able to operate in real time on a standalone VR device.
+
+\section{Limitations}
+\label{sec:ch6_limitations}
+
+\begin{itemize}
+    \item \textbf{Lack of user experiments.} This study used a computational model to estimate cybersickness risk and did not validate changes in actual symptoms using subjective scales such as the SSQ and FMS. It also did not evaluate the effects of FOV restriction on presence, task performance, and user acceptance.
+
+    \item \textbf{Insufficiently smooth FOV output.} The RL policy exhibited clear output fluctuations and abrupt single-step changes. The recovery of the field of view after some events was also slower than that of the Fernandes method, which may cause users to perceive frequent contraction and expansion of the mask.
+
+    \item \textbf{Limited range of experimental scenes and devices.} The model was trained mainly in a single low-poly scene, the experiments used predefined trajectories and a limited number of random seeds, and device testing was conducted only on PICO~4. Its generalisation across scenes and devices has therefore not yet been validated.
+
+    \item \textbf{The risk model still relies on manually specified parameters.} The risk calculation and reward function contain manually specified weights and thresholds, and the state space does not consider individual susceptibility to cybersickness, gaze position, or physiological signals. Therefore, personalised control cannot yet be achieved.
+\end{itemize}
+
+\section{Future Work}
+\label{sec:ch6_future_work}
+
+\begin{itemize}
+    \item \textbf{Conduct user experiments.} RL, rule-based methods, and the No FOV Restriction condition should be compared using the SSQ, FMS, presence, task performance, and mask perceptibility to validate the effects of the proposed method on actual cybersickness and user experience.
+
+    \item \textbf{Improve control smoothness.} Penalties for action speed and abrupt changes should be added to the reward function, together with an upper limit on action changes and low-pass filtering, to reduce FOV fluctuations and improve the recovery process.
+
+    \item \textbf{Expand the scope of training and testing.} Scenes with different visual styles, motion modes, and interaction tasks should be added, and tests should be conducted on multiple VR devices and over longer runtimes to evaluate the generalisation capability of the policy.
+
+    \item \textbf{Investigate personalised policies.} Eye tracking, physiological signals, and individual susceptibility to cybersickness should be incorporated into the state space, and user-experiment data should be used to calibrate the risk model so that the system can adjust the FOV dynamically according to individual differences.
+\end{itemize}

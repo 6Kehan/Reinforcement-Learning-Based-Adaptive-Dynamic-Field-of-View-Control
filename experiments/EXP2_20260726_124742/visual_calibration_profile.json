@@ -1,0 +1,30 @@
+﻿{
+    "formatVersion": 1,
+    "profileId": "35ede15fd2ce0e38",
+    "createdAtUtc": "2026-07-26T04:47:43.0414525Z",
+    "flowBoundaryMetricVersion": "pixel_displacement_v2",
+    "captureWidth": 64,
+    "captureHeight": 36,
+    "sampleInterval": 0.10000000149011612,
+    "blockSize": 4,
+    "searchRadius": 8,
+    "calibrationSamples": 600,
+    "baselinePercentile": 20.0,
+    "calibrationPercentile": 95.0,
+    "baselines": [
+        14.69773006439209,
+        47.9003791809082,
+        7.833636283874512,
+        0.0,
+        3.736752986907959,
+        0.9497919678688049
+    ],
+    "scales": [
+        40.505393981933597,
+        81.1987075805664,
+        51.51187515258789,
+        30.348724365234376,
+        29.891094207763673,
+        5.772764682769775
+    ]
+}

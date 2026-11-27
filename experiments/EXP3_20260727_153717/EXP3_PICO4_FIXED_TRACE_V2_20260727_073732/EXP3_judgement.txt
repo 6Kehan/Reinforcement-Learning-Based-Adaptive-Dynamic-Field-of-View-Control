@@ -1,0 +1,4 @@
+session=E:\Unity_Workspace\experiment3\PulledResults\Run_20260727_153717\EXP3_PICO4_FIXED_TRACE_V2_20260727_073732
+FAIL: RL average frame time exceeds the 90 Hz budget.
+NOTE: CPU render-thread timing is unavailable on at least one method.
+NOTE: Unity GPU timing was unavailable; comparison uses PICO App GPU.

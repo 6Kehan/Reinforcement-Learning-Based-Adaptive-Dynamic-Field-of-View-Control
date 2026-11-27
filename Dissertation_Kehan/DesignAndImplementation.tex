@@ -1,0 +1,695 @@
+\chapter{Design and Implementation}
+\label{chap:DesignAndImplementation}
+
+This chapter describes in detail the design, training, and implementation process of the reinforcement-learning dynamic FOV training platform based on Unity ML-Agents, providing a model foundation for the subsequent experimental evaluation.
+
+The chapter is structured as follows. Section~\ref{sec:development_training_environment} introduces the hardware and software environments used for project development and model training. Section~\ref{sec:overall_system_architecture} first describes the overall architecture of the dynamic FOV reinforcement-learning training platform. Section~\ref{sec:mdp_formalisation} formulates the dynamic FOV control problem as an MDP and introduces the design of the state space, action space, state transition, reward function, and discount factor. Section~\ref{sec:rl_algorithm_policy_network} introduces the PPO algorithm and policy-network architecture. Section~\ref{sec:reinforcement_learning_training} describes the Unity training environment, motion input, and RL training process. Section~\ref{sec:final_training_configuration_results} presents the final training configuration and model-training results. Section~\ref{sec:ch4_summary} summarises the chapter.
+
+\section{Development and Training Environment}
+\label{sec:development_training_environment}
+
+The system development, Unity scene execution, and reinforcement-learning model training in this project were all completed on the same computer. The computer hardware configuration used for project development and reinforcement-learning training is shown in Table~\ref{tab:ch4_hardware_configuration}.
+
+\begin{table}[!h]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.35\textwidth}
+    |>{\raggedright\arraybackslash}X|
+}
+\hline
+\centering\arraybackslash\bfseries Hardware Item &
+\centering\arraybackslash\bfseries Configuration \\
+\hline
+
+Computer model & Lenovo 82TF \\
+Processor & Intel Core i5-12500H \\
+Number of logical processors & 16 \\
+Memory & 16 GB \\
+Graphics card & NVIDIA GeForce RTX 3060 Laptop GPU \\
+Graphics memory & 6 GB \\
+\hline
+\end{tabularx}
+
+\caption[Hardware configuration for development and training]
+{Computer hardware configuration used for system development, Unity scene execution, and reinforcement-learning model training.}
+\label{tab:ch4_hardware_configuration}
+\end{table}
+
+The project uses Unity and C\# to develop the training environment and functional modules, and communicates with the Python training program through Unity ML-Agents. The specific software configuration is shown in Table~\ref{tab:ch4_software_configuration}.
+
+\begin{table}[!h]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.48\textwidth}
+    |>{\raggedright\arraybackslash}X|
+}
+\hline
+\centering\arraybackslash\bfseries Software or Framework &
+\centering\arraybackslash\bfseries Version \\
+\hline
+
+Operating system & Windows 11 25H2, x64 \\
+Unity & 6000.3.7f1 \\
+Unity ML-Agents & 4.0.3 \\
+Python & 3.10.8 \\
+Python ML-Agents & 1.1.0 \\
+PyTorch & 2.5.1+cpu \\
+Universal Render Pipeline & 17.3.0 \\
+XR Management & 4.5.4 \\
+NVIDIA graphics driver & 546.92 \\
+\hline
+\end{tabularx}
+
+\caption[Software configuration for development and training]
+{Software and framework versions used to develop and train the reinforcement-learning system.}
+\label{tab:ch4_software_configuration}
+\end{table}
+
+\section{Overall System Architecture}
+\label{sec:overall_system_architecture}
+
+\begin{figure}[htbp]
+    \centering
+    \IfFileExists{Figure_4-X_Dynamic_FOV_RL_Training_Architecture.png}{%
+        \includegraphics[width=\textwidth]{Figure_4-X_Dynamic_FOV_RL_Training_Architecture.png}%
+    }{%
+        \fbox{\parbox[c][0.42\textheight][c]{0.92\textwidth}{%
+            \centering Image placeholder:
+            Figure\_4-X\_Dynamic\_FOV\_RL\_Training\_Architecture.png%
+        }}%
+    }
+    \caption[Overall architecture of the dynamic FOV reinforcement-learning training platform]
+    {Overall architecture of the dynamic FOV reinforcement-learning training platform, showing the closed-loop interaction between the Unity environment and the ML-Agents trainer, together with ONNX model export after training.}
+    \label{fig:dynamic_fov_rl_training_architecture}
+\end{figure}
+
+As shown in Figure~\ref{fig:dynamic_fov_rl_training_architecture}, the dynamic FOV reinforcement-learning training platform constructed in this study consists of a Unity environment side and an ML-Agents training side. The Unity environment side is responsible for scene execution and random motion generation, and collects multimodal information including kinematic features, visual optical flow, cybersickness risk, and FOV control state. The system transmits the constructed 23-dimensional state observation and reward feedback to ML-Agents. The PPO policy uses them to train the network and generate continuous FOV control actions. After Unity receives an action, it maps the action to the target mask intensity and applies smooth adjustment. The mask-execution result further affects the state observation, visual input, and risk calculation at the next time step, forming a complete closed-loop interaction process. After training, the policy network is exported as an ONNX model for independent inference in the Unity environment and subsequent experimental evaluation.
+
+\section{MDP Formalisation of the Dynamic FOV Control Problem}
+\label{sec:mdp_formalisation}
+
+\subsection{MDP Problem Definition}
+\label{subsec:mdp_problem_definition}
+
+This project formalises the dynamic FOV restriction problem as a discrete-time, finite-horizon Markov Decision Process defined by the standard quintuple $(S,A,P,R,\gamma)$~\citep{sutton2018reinforcement}:
+
+\begin{itemize}
+    \item \textbf{State space $S$:} a continuous multidimensional space containing the current motion state and contextual information.
+    \item \textbf{Action space $A$:} a continuous space representing the selectable FOV restriction ratios.
+    \item \textbf{State transition probability $P$:} the environment dynamics. Given the current state $s_t$ and the action $a_t$ selected by the agent, the environment transitions to the next state $s_{t+1}$ with probability $P(s_{t+1}\mid s_t,a_t)$.
+    \item \textbf{Reward function $R$:} $r_t=R(s_t,a_t)$ represents the immediate scalar feedback obtained by the agent after taking action $a_t$ in state $s_t$.
+    \item \textbf{Discount factor $\gamma\in[0,1)$:} used to measure the importance of future rewards relative to immediate rewards. The closer $\gamma$ is to 1, the longer the decision horizon of the agent.
+\end{itemize}
+
+\subsection{State-Space Design}
+\label{subsec:state_space_design}
+
+The current model uses a 23-dimensional continuous state vector, as shown in Table~\ref{tab:ch4_state_vector}.
+
+\begin{table}[!h]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.24\textwidth}
+    |>{\centering\arraybackslash}p{0.13\textwidth}
+    |>{\raggedright\arraybackslash}X|
+}
+\hline
+\centering\arraybackslash\bfseries State Category &
+\bfseries Dimension &
+\centering\arraybackslash\bfseries Contents \\
+\hline
+
+Instantaneous motion state & 5 & Three-axis angular velocity, angular acceleration, and linear velocity \\
+Historical motion state & 2 & Mean angular velocity and maximum angular velocity over a period of time \\
+Cybersickness-risk state & 4 & Smoothed raw conflict, risk-change trend, cumulative cybersickness level, and increment in cybersickness level \\
+FOV control state & 4 & Actual mask, target mask, change in actual mask, and previous action \\
+Episode progress & 1 & Ratio of the current decision step to the maximum episode length \\
+Visual-complexity state & 7 & Mean peripheral optical flow, high-motion peripheral optical flow, central optical flow, divergence, curl, edge-weighted optical flow, and proportion of reliable optical-flow blocks \\
+\hline
+\end{tabularx}
+
+\caption[Composition of the 23-dimensional state vector]
+{State categories, dimensions, and contents of the 23-dimensional continuous state vector used by the model.}
+\label{tab:ch4_state_vector}
+\end{table}
+
+As mentioned in Chapter~2, a major limitation of current FOV control strategies is that they consider too few factors. They often consider only the current motion state, but the induction of cybersickness is affected not only by the user's own motion, but also by visual complexity, accumulated motion, and other factors. Accordingly, the 23-dimensional observation space is designed to describe the current motion stimulus, recent changes, risk state, FOV control feedback, and scene visual complexity simultaneously. Therefore, this state space covers the principal factors affecting dynamic FOV decisions. This design describes the user's current cybersickness-related state at the three levels of physical motion, visual stimulation, and historical control.
+
+\subsection{Action-Space Design}
+\label{subsec:action_space_design}
+
+This study models dynamic FOV control as a one-dimensional continuous-action problem. At each decision point, the agent outputs a continuous action:
+
+\[
+    u_t\in\mathcal{A},\qquad \mathcal{A}=[-1,1].
+\]
+
+Here, $u_t$ is the raw action of the PPO policy network. The system first maps it linearly to the range $[0,1]$:
+
+\[
+    m_t=\frac{u_t+1}{2}.
+\]
+
+Here, $m_t$ denotes the normalised target mask intensity. It is then converted into the target FOV reduction according to the maximum FOV reduction allowed by the system:
+
+\[
+    d_t^{\mathrm{target}}=d_{\max}m_t.
+\]
+
+This study sets $d_{\max}=0.4$. Therefore, $d_t^{\mathrm{target}}=0$ means that no field-of-view restriction is applied, while $d_t^{\mathrm{target}}=0.4$ means that the maximum mask intensity is applied.
+
+To prevent abrupt changes in the FOV between adjacent decision points, the action output by the agent is not applied directly to the field of view, but is used as the target value of a smoothing controller. The actual FOV reduction gradually approaches the target value according to:
+
+\[
+    d_{t+1}=d_t+\alpha\left(d_t^{\mathrm{target}}-d_t\right).
+\]
+
+Here, $d_t$ is the current actual FOV reduction, and $\alpha$ is an interpolation coefficient related to the time interval and smoothing speed. The current action remains effective as the target value until the agent outputs a new action at the next decision point.
+
+A continuous action space is used because it supports finer and smoother adjustment. This allows the agent to select an appropriate control intensity between preserving the full field of view and mitigating cybersickness risk.
+
+\subsection{State Transition Probability}
+\label{subsec:state_transition_probability}
+
+Because both the state space and the action space in this study are continuous, there is no need to construct a discrete state-transition-probability matrix; state transitions are performed by the Unity environment. At a decision point, the agent outputs the FOV control action $a_t$ according to the current state $s_t$.
+
+During the current decision interval, the motion-generation module continues to produce motion. Unity synchronously updates the capsule position, camera view, and visual optical flow. The cybersickness-risk-estimation module then updates the sensory-conflict risk and cumulative cybersickness level according to the new kinematic features, visual features, and actual mask, thereby forming the next state $s_{t+1}$.
+
+\subsection{Reward-Function Design}
+\label{subsec:reward_function_design}
+
+The objective of the reward function is to balance the reduction of cybersickness risk, preservation of the user's field of view, and smoothness of FOV adjustment. All reward terms use a negative-cost form. Therefore, the process by which PPO maximises the cumulative reward is equivalent to minimising the combined cost of risk, field-of-view loss, and control fluctuation.
+
+\subsubsection{Multimodal Risk Calculation}
+\label{subsubsec:multimodal_risk_calculation}
+
+This study combines kinematic features and visual optical-flow features to estimate the current risk. The kinematic risk $C_t^{\mathrm{kin}}$ is calculated from the linear velocity, three-axis angular velocity, and angular acceleration, while the visual risk $C_t^{\mathrm{vis}}$ is calculated from features including peripheral optical flow, central optical flow, divergence, curl, and edge motion.
+
+Because optical-flow estimation depends on spatial image information and may be unreliable when the available texture is insufficient~\citep{horn1981opticalflow}, the system uses the visual confidence $q_t$ to adjust the effective weight of visual risk:
+
+\[
+    C_t^{\mathrm{raw}}=
+    \operatorname{clip}\left[
+        \frac{0.8C_t^{\mathrm{kin}}+0.2q_tC_t^{\mathrm{vis}}}
+             {0.8+0.2q_t},
+        0,1
+    \right].
+\]
+
+When the visual information is reliable, the kinematic risk and visual risk both participate in the calculation. When the visual confidence is low, the risk estimate mainly depends on the kinematic features.
+
+Because the current actual FOV reduction is $d_t\in[0,0.4]$, the effective risk after the mask is applied is:
+
+\[
+    C_t^{\mathrm{eff}}=C_t^{\mathrm{raw}}\max(0,1-2d_t).
+\]
+
+The effective risk is accumulated over time to form the normalised cybersickness level $S_t$, reflecting dynamic sensory-conflict models and experimental evidence that cybersickness can develop over the duration of an exposure~\citep{doi:10.1139/y90-044,risi2019exposure}. Therefore, $C_t^{\mathrm{eff}}$ reflects the current instantaneous risk, while $S_t$ describes the long-term effect produced by continued exposure to risk.
+
+\subsubsection{Risk-Target Mask}
+\label{subsubsec:risk_target_mask}
+
+To prevent the agent from always maintaining either a zero mask or the maximum mask, the system calculates the desired mask intensity according to the current risk. It first combines the smoothed risk $\bar{C}_t$ and its change trend $g_t$ to predict the short-term risk:
+
+\[
+    \hat{C}_t=
+    \operatorname{clip}\left[
+        \bar{C}_t+0.5\max(0,g_t),
+        0,1
+    \right].
+\]
+
+The normalised risk-target mask is then calculated as:
+
+\[
+    m_t^{*}=
+    0.9\operatorname{clip}\left(
+        \frac{\hat{C}_t-0.05}{0.45-0.05},
+        0,1
+    \right).
+\]
+
+When the predicted risk is below 0.05, the target mask is 0. When the risk is between 0.05 and 0.45, the target mask increases with the risk. When the risk reaches or exceeds 0.45, the target mask reaches its maximum target value of 0.9. This target is used only to guide policy learning; the actual FOV is still determined jointly by the agent action and the smoothing controller.
+
+\subsubsection{Reward Terms and Weights}
+\label{subsubsec:reward_terms_weights}
+
+Let the normalised actual mask be:
+
+\[
+    m_t=\frac{d_t}{0.4}.
+\]
+
+The target-tracking error is:
+
+\[
+    e_t=m_t-m_t^{*}.
+\]
+
+The reward for each decision interval can be summarised as:
+
+\[
+    r_t=
+    -C_t^{\mathrm{eff}}
+    -0.05S_t
+    -w_v m_t^2
+    -w_e e_t^2
+    -0.02(\bar{a}_t-\bar{a}_{t-1})^2.
+\]
+
+Here, $\bar{a}_t$ is the normalised policy action, $w_v$ is the weight for field-of-view loss, and $w_e$ is the weight for risk-target tracking. In the actual implementation, the continuous risk cost is accumulated according to the duration for which the action remains effective.
+
+The meanings and base weights of the reward terms are shown in Table~\ref{tab:ch4_reward_terms}.
+
+\begin{table}[!h]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.28\textwidth}
+    |>{\centering\arraybackslash}p{0.16\textwidth}
+    |>{\raggedright\arraybackslash}X|
+}
+\hline
+\centering\arraybackslash\bfseries Reward Term &
+\bfseries Base Weight &
+\centering\arraybackslash\bfseries Purpose \\
+\hline
+
+Effective-risk penalty & 1.0 & Reduce current sensory conflict \\
+Cumulative-cybersickness penalty & 0.05 & Suppress long-term risk accumulation \\
+Field-of-view-loss penalty & 0.5 & Avoid maintaining a high mask for a long period \\
+Over-masking penalty & 0.5 & Reduce unnecessary masking under low-risk conditions \\
+Under-masking penalty & 1.2 & Increase protection under high-risk conditions \\
+Action-change penalty & 0.02 & Reduce mask jitter and abrupt changes \\
+\hline
+\end{tabularx}
+
+\caption[Reward terms and base weights]
+{Reward terms, base weights, and purposes used in the dynamic FOV control objective.}
+\label{tab:ch4_reward_terms}
+\end{table}
+
+Overall, the reward-function design does not simply encourage the agent to increase the mask. Instead, it forms adaptive control through competition between risk reduction and visual cost: under low-risk conditions, the mask is reduced to preserve more of the field of view; under high-risk conditions, the mask is increased to reduce effective conflict; and while risk changes, target tracking and the action-change penalty maintain the timeliness and smoothness of control.
+
+\subsection{Discount Factor}
+\label{subsec:discount_factor}
+
+In the current PPO configuration, the discount factor is set to:
+
+\[
+    \gamma=0.99.
+\]
+
+The policy-optimisation objective is:
+
+\[
+    J(\pi)=\mathbb{E}_{\pi}\left[\sum_{t=0}^{T-1}\gamma^t r_t\right].
+\]
+
+When $\gamma=0.99$, the weights of future rewards gradually decay with the number of decision steps, but rewards at more distant time steps still influence the current policy. This study uses a relatively large discount factor because an FOV control action affects not only the current field of view and sensory conflict, but also the subsequent cybersickness level through risk accumulation. Setting $\gamma=0.99$ allows the agent to consider both the immediate loss of field of view and long-term cybersickness risk, thereby preventing the policy from considering only the current reward while ignoring the delayed effects of an action.
+
+\section{Reinforcement Learning and Policy Network}
+\label{sec:rl_algorithm_policy_network}
+
+\subsection{PPO Algorithm}
+\label{subsec:ppo_algorithm}
+
+This study trains the dynamic FOV control policy using the Proximal Policy Optimization (PPO) algorithm provided by Unity ML-Agents. PPO uses an Actor--Critic architecture, in which the Actor generates the probability distribution of a continuous action according to state $s_t$, while the Critic estimates the long-term value $V(s_t)$ of the current state. The algorithm can directly process a continuous action space and improves training stability by limiting the magnitude of policy updates, making it suitable for the continuous FOV mask-control task in this study~\citep{schulman2017proximalpolicyoptimizationalgorithms}.
+
+During training, the agent interacts with the Unity environment using the current policy and obtains experiences including states, actions, rewards, and next states. PPO measures policy change using the probability ratio between the new policy and the old policy used to collect the experiences:
+
+\[
+    \rho_t(\theta)=
+    \frac{\pi_{\theta}(u_t\mid s_t)}
+         {\pi_{\theta_{\mathrm{old}}}(u_t\mid s_t)}.
+\]
+
+Here, $\pi_{\theta}$ denotes the updated policy, and $\pi_{\theta_{\mathrm{old}}}$ denotes the old policy used when the current training data were collected. The PPO clipped objective function is:
+
+\[
+    L^{\mathrm{CLIP}}(\theta)=
+    \mathbb{E}_t\left[
+        \min\left(
+            \rho_t(\theta)\hat{A}_t,
+            \operatorname{clip}\left(\rho_t(\theta),1-\epsilon,1+\epsilon\right)\hat{A}_t
+        \right)
+    \right].
+\]
+
+In this expression, $\hat{A}_t$ is the estimated advantage function, representing the relative merit of action $u_t$ compared with the average behaviour in the current state. The policy clipping coefficient $\epsilon$ is set to 0.2 in this study. When the probability ratio between the new and old policies falls outside $[0.8,1.2]$, the clipping mechanism limits the effect of that sample on the policy update, thereby reducing the possibility of abrupt policy changes and training instability.
+
+This study uses Generalized Advantage Estimation (GAE) to calculate the advantage function~\citep{schulman2016gae}. The temporal-difference error is first defined as:
+
+\[
+    \delta_t=r_t+\gamma V(s_{t+1})-V(s_t).
+\]
+
+The advantage estimate is then calculated as:
+
+\[
+    \hat{A}_t=\sum_{l=0}^{T-t-1}(\gamma\lambda)^l\delta_{t+l}.
+\]
+
+The discount factor is set to $\gamma=0.99$, allowing the policy to consider the effect of the current FOV action on the subsequent cumulative cybersickness level. The GAE parameter is set to $\lambda=0.95$ to balance the bias and variance of the advantage estimate. The training objective also includes a value-function error and an entropy-regularisation term. The former is used to optimise the Critic's state-value estimate, while the latter preserves a degree of policy exploration. This study sets the initial entropy-regularisation coefficient to $1\times10^{-3}$.
+
+PPO experience collection, GAE calculation, policy clipping, value-network optimisation, and entropy regularisation are all performed by the Unity ML-Agents trainer. This study does not reimplement the PPO algorithm, but instead sets the relevant hyperparameters through the training configuration file.
+
+\subsection{Policy-Network Architecture}
+\label{subsec:policy_network_architecture}
+
+The network architecture is shown in Figure~\ref{fig:ppo_actor_critic_network}.
+
+\begin{figure}[htbp]
+    \centering
+    \IfFileExists{ppo_actor_critic_network_architecture.png}{%
+        \includegraphics[width=\textwidth]{ppo_actor_critic_network_architecture.png}%
+    }{%
+        \fbox{\parbox[c][0.19\textheight][c]{0.92\textwidth}{%
+            \centering Image placeholder: ppo\_actor\_critic\_network\_architecture.png%
+        }}%
+    }
+    \caption[PPO Actor--Critic network architecture]
+    {PPO Actor--Critic network architecture with a shared trunk for processing continuous observations and separate policy and value heads for outputting the action distribution and value estimate.}
+    \label{fig:ppo_actor_critic_network}
+\end{figure}
+
+The input to the policy network is the 23-dimensional continuous state vector constructed above. Because the input consists of preprocessed low-dimensional features rather than raw images, this study uses a multilayer perceptron instead of a convolutional neural network.
+
+The network contains two fully connected hidden layers, each with 128 neurons. The Actor generates a one-dimensional continuous action according to the current state:
+
+\[
+    u_t\in[-1,1].
+\]
+
+This action is then mapped to the normalised mask target:
+
+\[
+    a_t=\frac{u_t+1}{2}.
+\]
+
+It is finally converted into the FOV reduction control value:
+
+\[
+    d_t^{\mathrm{target}}=0.4a_t.
+\]
+
+The Critic outputs the scalar $V(s_t)$, which estimates the expected cumulative discounted return in the current state. After the model is deployed in Unity, only policy inference is required to produce the FOV control action; value estimation is used mainly during training.
+
+\section{Reinforcement-Learning Training}
+\label{sec:reinforcement_learning_training}
+
+\subsection{Unity Training Environment}
+\label{subsec:unity_training_environment}
+
+The training environment uses a stylised low-poly mountain-village scene provided by the Unity Asset Store. The central area of the scene consists of multiple wooden houses. The overall terrain is relatively flat, but it contains many obstacles, including buildings, fences, and roads, and has relatively rich visual elements. The surrounding area consists of a large mountainous region with undulating terrain but fewer visual elements and lower visual complexity. The scene can generate different levels of visual and motion stimulation, meeting the requirement of this project for training under multiple levels of visual complexity. The training scene is illustrated in Figure~\ref{fig:unity_training_environment}.
+
+\begin{figure}[htbp]
+    \centering
+    \IfFileExists{unity_low_poly_training_environment.png}{%
+        \includegraphics[width=0.92\textwidth]
+        {unity_low_poly_training_environment.png}%
+    }{%
+        \fbox{\parbox[c][0.30\textheight][c]{0.86\textwidth}{%
+            \centering Image placeholder:
+            unity\_low\_poly\_training\_environment.png%
+        }}%
+    }
+    \caption[Unity low-poly training environment]
+    {Stylised low-poly mountain-village scene used as the Unity reinforcement-learning training environment. Source: \href{https://assetstore.unity.com/packages/3d/environments/landscapes/rpg-poly-pack-lite-148410}{Unity Asset Store}.}
+    \label{fig:unity_training_environment}
+\end{figure}
+
+\subsection{Motion Input}
+\label{subsec:motion_input}
+
+To enable the agent to learn an FOV adjustment policy under different motion intensities and cybersickness-risk conditions, this study designs an independent random-motion-generation module, \texttt{MotionGenerator}, in the Unity environment. The motion-generation module controls the motion of the capsule and its camera.
+
+The final motion input consists of three parts: basic motion type, motion mode, and risk level. The basic motion type determines the direction in which motion occurs, including forward, yaw, pitch, and roll motion. Forward and yaw motion act on the capsule to change its movement speed and trajectory. Pitch and roll motion act on the camera to simulate vertical movement and lateral tilt of the line of sight and to produce additional visual motion and optical-flow changes.
+
+On the basis of the basic motion types, the system combines different motion components according to specific temporal patterns to form five motion modes, as shown in Table~\ref{tab:ch4_motion_modes}.
+
+\begin{table}[!h]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.32\textwidth}
+    |>{\raggedright\arraybackslash}X|
+}
+\hline
+\centering\arraybackslash\bfseries Motion Mode &
+\centering\arraybackslash\bfseries Motion Characteristic \\
+\hline
+
+Straight-line motion & Moves forward at a random speed while maintaining a small yaw \\
+Sinusoidal turning & Yaw angular velocity changes according to a sinusoidal pattern, producing continuous left and right turns \\
+Random yaw sprint & Uses relatively high linear and yaw velocities and periodically changes the direction of rotation \\
+Figure-eight motion & Uses sinusoidal yaw to produce an approximately alternating curved trajectory \\
+Combined motion & Combines forward motion, yaw, and random changes in direction \\
+\hline
+\end{tabularx}
+
+\caption[Motion modes used during reinforcement-learning training]
+{Motion modes formed by combining the basic motion inputs to generate different movement trajectories.}
+\label{tab:ch4_motion_modes}
+\end{table}
+
+All motion modes include forward motion and continuously superimpose camera pitch and roll oscillations. The main differences among the motion modes are the magnitude of the linear velocity and the way in which yaw motion changes over time.
+
+To ensure that the training samples cover motion stimuli of different intensities, this study divides the motion input into low-, medium-, and high-risk levels, as shown in Table~\ref{tab:ch4_motion_risk_levels}.
+
+\begin{table}[!h]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{tabularx}{\textwidth}{
+    |>{\centering\arraybackslash}p{0.11\textwidth}
+    |>{\centering\arraybackslash}p{0.12\textwidth}
+    |>{\centering\arraybackslash}p{0.14\textwidth}
+    |>{\centering\arraybackslash}p{0.11\textwidth}
+    |>{\centering\arraybackslash}p{0.11\textwidth}
+    |>{\raggedright\arraybackslash}X|
+}
+\hline
+\bfseries Risk Level &
+\bfseries Linear Velocity &
+\bfseries Yaw Angular Velocity &
+\bfseries Pitch Amplitude &
+\bfseries Roll Amplitude &
+\centering\arraybackslash\bfseries Main Motion Modes \\
+\hline
+
+Low & 0.3--0.8 m/s & 0--25$^\circ$/s & 2.1$^\circ$ & 1.75$^\circ$ & \texttt{StraightLine}, \texttt{Combo} \\
+Medium & 0.8--1.8 m/s & 25--90$^\circ$/s & 6.0$^\circ$ & 5.0$^\circ$ & \texttt{SineTurn}, \texttt{Figure8} \\
+High & 2.0--3.0 m/s & 100--180$^\circ$/s & 10.8$^\circ$ & 9.0$^\circ$ & \texttt{RandomYawSprint}, \texttt{SineTurn} \\
+\hline
+\end{tabularx}
+
+\caption[Motion parameters for the three risk levels]
+{Linear velocity, yaw angular velocity, pitch amplitude, roll amplitude, and principal motion modes for the low-, medium-, and high-risk training conditions.}
+\label{tab:ch4_motion_risk_levels}
+\end{table}
+
+Low-risk motion mainly consists of stable movement with a relatively low speed and small rotation amplitude. Medium-risk motion includes continuous turning and more noticeable camera oscillation. High-risk motion uses higher linear velocity, yaw angular velocity, and oscillation amplitudes to produce stronger motion stimuli and visual changes.
+
+At the beginning of each training episode, the system randomly determines the initial risk level, motion parameters, rotation direction, and the initial phases of pitch and roll. During training, the system switches motion modes every 4--8~s and regenerates the target linear velocity and yaw angular velocity within the parameter range of the corresponding risk level. The low-, medium-, and high-risk levels are cycled in sequence so that the different risk conditions occur relatively evenly in the training data.
+
+This design ensures the diversity of motion input, exposes the agent to as many conditions as possible from stable movement to rapid rotation, and allows it to learn corresponding FOV mask-control policies under different motion risks.
+
+\subsection{RL Training Process}
+\label{subsec:rl_training_process}
+
+The reinforcement-learning training in this study is implemented using Unity ML-Agents. The overall process can be simplified as shown in Figure~\ref{fig:rl_agent_environment_loop}.
+
+\begin{figure}[htbp]
+    \centering
+    \IfFileExists{Loop.png}{%
+        \includegraphics[width=\textwidth]{Loop.png}%
+    }{%
+        \fbox{\parbox[c][0.28\textheight][c]{0.92\textwidth}{%
+            \centering Image placeholder: Loop.png%
+        }}%
+    }
+    \caption[Reinforcement-learning agent--environment interaction loop]
+    {Interaction loop between the reinforcement-learning agent and the VR environment.}
+    \label{fig:rl_agent_environment_loop}
+\end{figure}
+
+
+At each decision time step $t$, the agent and the environment interact according to the following process:
+
+\begin{enumerate}
+    \item The motion-generation module drives the capsule to move and rotate according to the current random motion mode and regenerates the motion parameters when the mode-switching condition is satisfied.
+    \item The agent obtains state $s_t$ from the environment, including kinematic features, visual optical-flow features, cybersickness risk, FOV control state, historical control information, and episode progress.
+    \item The agent selects a continuous action $a_t\in\mathcal{A}$ according to policy $\pi(a_t\mid s_t)$. This action represents the target FOV mask intensity.
+    \item The environment maps the action to the target FOV reduction and smoothly interpolates towards the target value.
+    \item During the current decision interval, the target FOV setting remains unchanged, the motion-generation module continues to drive the capsule, and the environment synchronously updates the visual optical flow, sensory-conflict risk, and cumulative cybersickness level.
+    \item The environment calculates reward $r_t$ according to the effective conflict, cumulative cybersickness level, loss of field of view, risk-target tracking error, and change in action, and generates the next state $s_{t+1}$.
+    \item The process is repeated until the maximum number of episode steps is reached.
+\end{enumerate}
+
+\section{Final Training Configuration and Results}
+\label{sec:final_training_configuration_results}
+
+\subsection{Training Configuration}
+\label{subsec:training_configuration}
+
+A total of 15 training rounds were conducted. Based on the overall performance, the checkpoint of the v12 model at step 74,972 was selected as the final model. The final model was trained through fine-tuning: the model parameters from the previous stage, which had already acquired basic risk-response capability, were loaded and further optimised. The model was initialised from the v11 training checkpoint at step 274,948.
+
+The final training configuration is described below. The PPO parameters used for the final training are shown in Table~\ref{tab:ch4_ppo_hyperparameters}.
+
+\begin{table}[!h]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.55\textwidth}
+    |>{\centering\arraybackslash}X|
+}
+\hline
+\centering\arraybackslash\bfseries Parameter &
+\bfseries Configuration Value \\
+\hline
+
+Training algorithm & PPO \\
+Batch size & 512 \\
+Buffer size & 8192 \\
+Initial learning rate & $5\times10^{-5}$ \\
+Learning-rate schedule & Linear decay \\
+Initial clipping coefficient $\epsilon$ & 0.2 \\
+Clipping-coefficient schedule & Linear decay \\
+GAE parameter $\lambda$ & 0.95 \\
+Initial entropy-regularisation coefficient $\beta$ & $1\times10^{-3}$ \\
+Entropy-regularisation-coefficient schedule & Linear decay \\
+Discount factor $\gamma$ & 0.99 \\
+Extrinsic reward strength & 1.0 \\
+Training epochs per batch & 3 \\
+Time horizon & 64 \\
+\hline
+\end{tabularx}
+
+\caption[Final PPO hyperparameter configuration]
+{PPO algorithm and hyperparameter configuration used for final model training.}
+\label{tab:ch4_ppo_hyperparameters}
+\end{table}
+\clearpage
+
+The buffer capacity was set to 8192. A total of 512 samples were drawn for each training batch, and three rounds of parameter updates were performed on the same batch of experiences. The lower initial learning rate was used to reduce the possibility of damaging the existing policy during fine-tuning. The clipping coefficient and entropy-regularisation coefficient decayed linearly during training, allowing the policy to retain exploration capability in the early stage and gradually stabilise in the later stage.
+
+The training and episode configuration is shown in Table~\ref{tab:ch4_training_episode_configuration}.
+
+\begin{table}[!h]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{tabularx}{\textwidth}{
+    |>{\raggedright\arraybackslash}p{0.55\textwidth}
+    |>{\centering\arraybackslash}X|
+}
+\hline
+\centering\arraybackslash\bfseries Configuration Item &
+\bfseries Setting \\
+\hline
+
+Maximum number of training steps & 150000 \\
+Maximum number of decision steps per episode & 1500 \\
+Cybersickness-level termination threshold & 0.95 \\
+Training-statistics recording interval & 5000 steps \\
+Checkpoint saving interval & 25000 steps \\
+Number of retained checkpoints & 6 \\
+Final model format & ONNX \\
+\hline
+\end{tabularx}
+
+\caption[Final training and episode configuration]
+{Training-step limits, episode-termination settings, recording intervals, checkpoint settings, and output format used for final model training.}
+\label{tab:ch4_training_episode_configuration}
+\end{table}
+\clearpage
+
+When an episode reaches 1500 decision steps, or when the normalised cumulative cybersickness level reaches 0.95, the system ends the current episode and resets the motion history, visual history, cybersickness state, and FOV state. This setting prevents the agent from remaining in a severe cybersickness state for an extended period.
+
+The final model completed 150,064 training steps and required approximately 21.1~min. The final model was selected according to the training data exported from TensorBoard.
+
+\subsection{Final Model-Training Results}
+\label{subsec:final_model_training_results}
+
+According to the training data exported from TensorBoard, the specific performance of the model is shown in Figures~\ref{fig:ppo_training_stability} and~\ref{fig:risk_adaptive_fov_masks}.
+
+\begin{figure}[htbp]
+    \centering
+    \IfFileExists{ppo_training_stability_metrics.png}{%
+        \includegraphics[width=\textwidth]{ppo_training_stability_metrics.png}%
+    }{%
+        \fbox{\parbox[c][0.24\textheight][c]{0.92\textwidth}{%
+            \centering Image placeholder: ppo\_training\_stability\_metrics.png%
+        }}%
+    }
+    \caption[PPO training stability metrics]
+    {Training stability of the final PPO model: (a) cumulative reward and (b) policy loss and value loss over the training steps.}
+    \label{fig:ppo_training_stability}
+\end{figure}
+\clearpage
+
+As shown in Figure~\ref{fig:ppo_training_stability}(a), the cumulative reward of the final model was mainly distributed between $-38.77$ and $-29.86$ during training. The mean cumulative reward at the end of training was $-34.49$. The reward curve fluctuated to some extent, but showed no sustained decrease or divergence.
+
+Because this stage fine-tuned an existing v11 policy and its objective was not simply to increase the cumulative reward, the reward curve did not show the continuous upward trend commonly observed when training from scratch.
+
+Figure~\ref{fig:ppo_training_stability}(b) shows the changes in policy loss and value loss. Over the final five statistical points, the mean policy loss was 0.0315 and the mean value loss was 0.0380. Both curves remained within small and stable numerical ranges. The results indicate that the policy-update process in the final stage was generally stable, with no obvious gradient anomalies or divergence of the value network.
+
+\begin{figure}[htbp]
+    \centering
+    \IfFileExists{risk_adaptive_fov_mask_outputs.png}{%
+        \includegraphics[width=\textwidth]{risk_adaptive_fov_mask_outputs.png}%
+    }{%
+        \fbox{\parbox[c][0.24\textheight][c]{0.92\textwidth}{%
+            \centering Image placeholder: risk\_adaptive\_fov\_mask\_outputs.png%
+        }}%
+    }
+    \caption[Risk-adaptive FOV mask outputs]
+    {Risk-adaptive FOV mask outputs during training: (a) normalised masks under low-, medium-, and high-risk levels and (b) the actual mask and risk-conditioned target.}
+    \label{fig:risk_adaptive_fov_masks}
+\end{figure}
+\clearpage
+
+Figure~\ref{fig:risk_adaptive_fov_masks}(a) shows the normalised FOV masks output by the model under the low-, medium-, and high-risk levels. The mean results over the final five statistical points in the later stage of training were:
+
+\begin{itemize}
+    \item low-risk mask: 0.206;
+    \item medium-risk mask: 0.313; and
+    \item high-risk mask: 0.534.
+\end{itemize}
+
+Throughout fine-tuning, the mask under high-risk conditions was consistently and clearly higher than those under medium- and low-risk conditions. The mean mask difference between the high- and low-risk conditions reached 0.328, indicating that the model had learned to adjust the FOV restriction intensity according to the risk level: it retained more of the field of view under low-risk conditions and increased mask protection under high-risk conditions.
+
+Figure~\ref{fig:risk_adaptive_fov_masks}(b) compares the mask actually output by the model with the target value under the risk condition. In the later stage of training, the mean actual mask was 0.351 and the mean target mask was 0.341, a difference of approximately 0.011. The two curves showed consistent overall trends, indicating that the model output could follow the risk target relatively well while retaining some adjustment range.
+
+Taken together, the final training stage operated stably, and the policy developed basic risk-recognition and differentiated FOV-control capabilities. Because the training metrics reflect only the policy-learning process and cannot fully represent the model's actual control performance, the actual performance must be determined through the designed experiments. The specific actual performance will be verified in Chapter~5.
+
+\section{Chapter Summary}
+\label{sec:ch4_summary}
+
+This chapter introduced the design and implementation of the reinforcement-learning dynamic FOV training platform based on Unity ML-Agents. Based on the four research questions concerning state adaptability, adjustment timing, temporal adaptability and output smoothness, and real-time performance raised in Chapter~3, the RL design in this chapter referred to the requirements of these questions. PPO was selected as the final optimisation algorithm, and the corresponding policy-network architecture, Unity training scene, motion input, and model-training process were introduced. The final model-training results showed that the final model had a stable training state and possessed a degree of risk-recognition and risk-suppression capability. In the next chapter, the final trained model will be experimentally evaluated to verify its actual performance.
