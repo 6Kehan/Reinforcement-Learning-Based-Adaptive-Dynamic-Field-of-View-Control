@@ -1,3 +1,17 @@
+# ==================================================================
+# Reinforcement-Learning-Based Adaptive Dynamic-FOV Control
+# Repository ignore rules
+#
+# Tracked:  dissertation PDF, LaTeX sources, experiment data/analysis,
+#           result figures, submission materials.
+# Ignored:  local-only scratch, agent/tool state, build artefacts.
+# ==================================================================
+
+# ------------------------------------------------------------------
+# Local-only material (kept on disk, never published)
+# ------------------------------------------------------------------
+_local/
+
 # ------------------------------------------------------------------
 # OS / editor
 # ------------------------------------------------------------------
@@ -6,6 +20,7 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+*.swp
 
 # ------------------------------------------------------------------
 # Agent / tooling state
@@ -13,6 +28,7 @@ desktop.ini
 .agents/
 .codex/
 .claude/
+.cursor/
 
 # ------------------------------------------------------------------
 # Python
@@ -20,13 +36,16 @@ desktop.ini
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+.venv/
+*.egg-info/
 
 # ------------------------------------------------------------------
-# LaTeX build artifacts
+# LaTeX build artefacts
 # ------------------------------------------------------------------
 *.aux
 *.bbl
 *.blg
+*.bcf
 *.fdb_latexmk
 *.fls
 *.log
@@ -34,38 +53,25 @@ __pycache__/
 *.toc
 *.lof
 *.lot
-*.synctex.gz
-*.xdv
-*.bcf
 *.nav
 *.snm
 *.vrb
-Dissertation_Kehan/$build/
+*.synctex.gz
+*.synctex(busy)
+*.run.xml
+*.xdv
+$build/
+build/
 
 # ------------------------------------------------------------------
-# Temporary / intermediate work
+# Scratch / intermediate work
 # ------------------------------------------------------------------
 tmp/
 output/
 *.inspect.ndjson
-
-# ------------------------------------------------------------------
-# Auxiliary materials not tracked in this repository
-# (defence slides, chapter drafts, Chinese translation)
-# ------------------------------------------------------------------
-PPT/
-okok/
-Kehan_Dissertation_中文翻译/
-
-# ------------------------------------------------------------------
-# Placeholder / scratch / duplicate files
-# ------------------------------------------------------------------
-citation_review_kehan.md
-vr_headset_device_info.md
-实验.txt
+*.bak
+*.tmp
 snippet.py
-DeclarationPageExample.pdf
-DeclarationPage_Kehan_Liu.pdf
 
 # ------------------------------------------------------------------
 # Office temporary files
